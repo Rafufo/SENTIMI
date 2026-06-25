@@ -1,0 +1,120 @@
+﻿
+==== FOGLIO: 00_Visione ====
+SENTIMI - visione generale
+Voce | Valore | Note
+Nome progetto | SENTIMI | Scoperta Emotiva con Nuove Tecnologie Intelligenti in Musei Interattivi
+Claim principale | Il museo che ti ascolta | Il progetto trasforma luoghi culturali in esperienze emotive, narrative e multisensoriali.
+Ambito | Piattaforma esportabile | Musei, pinacoteche, chiese, chiostri, siti archeologici, biblioteche, borghi, mostre temporanee.
+Approccio | AI curatoriale + esperienza sensoriale | Questionari anonimi, RAG locale, Llama 3.2.1 via Ollama, percorsi, audio, profumi, tisane, arte partecipata.
+Principio etico | Non diagnostico | La piattaforma suggerisce disposizioni emotive narrative, non formula diagnosi psicologiche.
+Versione | v6 | Rinominata da SENTI a SENTIMI e aggiornata con cuffiette/auricolari come audio standard.
+
+==== FOGLIO: 01_Modalita ====
+SENTIMI - modalità della piattaforma
+Modalità | Target | Descrizione | Priorità
+Solo | Visitatori individuali | QR, questionario, percorso personale, audio in cuffiette, diario finale | MVP
+Live - Capogruppo | Docenti, tour leader, referenti gruppo | Sessione con QR, media emotiva aggregata, percorso guidato semplificato, trigger manuali | MVP
+Live - Guida interna | Guide museali, educatori, curatori | Dashboard avanzata, regia, varianti, controllo contenuti, report anonimo | MVP+
+Event/Performance | Festival, musei chiusi, eventi speciali | Installazioni, artisti contemporanei, audio in sala/cassa opzionale, restituzione pubblica | Fase 2
+
+==== FOGLIO: 02_User_Journey ====
+SENTIMI - viaggio dell'utente
+Step | Fase | Azione | Output | Attore
+Ingresso | Scansione QR | Creazione sessione anonima o accesso a sessione live | Visitatore / gruppo
+Scelta sensoriale | Tisana, colore, parola, ritmo | Profilazione anonima leggera | Visitatore
+Questionario | 3-7 domande semplici | Calcolo disposizione emotiva o media del gruppo | Sistema
+Mappa | Visualizzazione tappe | Percorso in base a opere, dettagli, sale, obiettivo emotivo | PWA
+Tappa | Raggiungimento reperto/sala/opera | Narrazione generata e validata, dettaglio da osservare, domanda guida | LLM/RAG + guida
+Stimolo sensoriale | Profumo/audio/tisana/azione | Trigger manuale o assistito; audio standard con cuffiette | Guida / capogruppo
+Arte partecipata | Parola, gesto, scelta, micro-opera | Restituzione collettiva o individuale | Partecipanti
+Uscita | Questionario finale | Trasformazione emotiva, cartolina digitale, report aggregato | Sistema
+
+==== FOGLIO: 03_Live_Doppia_Guida ====
+SENTIMI - Live gruppi con doppia guida
+Ruolo | Azione principale | Permessi | Limiti
+Capogruppo esterno | Crea o avvia una sessione prevalidata | Vede solo dati aggregati, percorso suggerito, timer, domande e trigger manuali | Non modifica contenuti curatorali, non genera nuove opere/tappe non validate
+Guida interna | Avvia sessione e gestisce regia avanzata | Può scegliere varianti, rigenerare narrazioni controllate, consultare dettagli curatorali, esportare report | Opera entro policy del luogo e contenuti validati
+Partecipante | Accede con QR senza account | Risponde, segue tappe, ascolta audio in cuffiette, lascia parole finali | Anonimo; nessun dato sensibile nominale
+Admin | Configura luoghi, opere, mappe, emozioni, sensori, utenti, ruoli | Controllo completo | Accesso autenticato e tracciato
+
+==== FOGLIO: 04_Multisensoriale ====
+SENTIMI - beni materiali e stimoli sensoriali
+Elemento | Senso | Uso | Modalità | Note
+Tisane | Gusto / rito d'ingresso | 3 scelte iniziali collegate a tag emotivi | Manuale | Standard per gruppi, opzionale per solo
+Profumatore | Olfatto | Diffusione in sala o vicino a reperto individuato dal curatore | Manuale/assistito | Evitare allergeni; sempre indicare presenza profumi
+Cuffiette / auricolari | Audio personale | Narrazione, paesaggio sonoro, sottofondo emotivo | Standard | Non disturba altri visitatori; trascrizione obbligatoria
+Cassa bluetooth | Audio ambientale | Solo eventi, sale dedicate, performance, museo chiuso | Opzionale | Non usare come default per visite ordinarie
+Arte partecipata | Gesto / parola / installazione | Trasforma emozioni aggregate in opera o traccia | Curatoriale | Anonimizzare i contributi
+
+==== FOGLIO: 05_Admin_Dashboard ====
+SENTIMI - dashboard admin
+Modulo | Funzioni | Ruoli | Priorità
+Gestione luoghi | CRUD luoghi culturali, sale, mappe, punti | Admin / Curatore | MVP
+Gestione opere | Opere, reperti, spazi, dettagli visibili, immagini, tag emotivi | Admin / Curatore | MVP
+Percorsi | Template, obiettivi, tappe, varianti | Curatore / Guida interna | MVP
+Sessioni live | Creazione, QR, stato sessione, partecipanti anonimi, dashboard | Capogruppo / Guida | MVP
+Sensory setup | Tisane, profumi, audio, device, trigger | Admin / Guida interna | MVP+
+AI/RAG | Fonti, chunk, prompt, test, log generazioni | Admin tecnico / Curatore | MVP+
+Report | Dati aggregati, parole in/out, percorsi scelti | Admin / Guida interna | MVP
+
+==== FOGLIO: 06_Modello_Dati ====
+SENTIMI - modello dati concettuale
+Tabella | Scopo | Campi principali
+places | Luoghi culturali | name, type, description, address, access_rules
+rooms | Sale/spazi | place_id, name, map_x, map_y, description
+works | Opere/reperti/spazi | place_id, room_id, title, author, period, description, image
+work_details | Dettagli osservabili | work_id, title, description, x/y optional, emotion_tags
+emotions | Vocabolario emotivo | name, axis, color, description, non_diagnostic_copy
+paths | Percorsi template | place_id, start_emotion, target_direction, duration, audience
+path_steps | Tappe | path_id, work_id, detail_id, order, question, gesture, sensory_trigger_id
+live_sessions | Sessioni live | place_id, leader_id, leader_type, status, access_code, duration
+live_answers | Risposte anonime | session_id, participant_token, question_id, value, emotion_tag
+sensory_items | Tisane/profumi/audio | type, name, tags, safety_notes, file_path
+devices | Dispositivi | type, name, connection_notes, place_id
+ai_logs | Log generazioni | prompt_hash, retrieved_sources, output, approved, created_at
+
+==== FOGLIO: 07_AI_Ollama_RAG ====
+SENTIMI - AI locale con Ollama/Llama 3.2.1
+Area | Scelta | Specifica
+Provider | Ollama locale | Usare Llama 3.2.1 installato localmente, endpoint configurabile da .env
+Strategia MVP | RAG locale | Il modello recupera solo opere, dettagli, percorsi e fonti validate del luogo.
+Fine tuning | Fase successiva | Dataset JSONL curatoriale per tono, struttura narrativa, domande e format di uscita.
+Anti-allucinazione | Vincolo fonti | Ogni narrazione deve citare work_id/detail_id recuperati; fallback a testo prevalidato se retrieval basso.
+Prompt | Template controllati | System prompt con limiti etici, tono, formato JSON e divieto diagnosi.
+Fallback | No LLM | Percorsi statici prevalidati e narrazioni template se Ollama non risponde.
+
+==== FOGLIO: 08_Roadmap ====
+SENTIMI - roadmap realistica
+Fase | Obiettivo | Deliverable | Stima
+MVP 0 | Branding SENTIMI + demo cliccabile | Landing, flussi, mock dashboard, 1 luogo demo | 2-3 settimane
+MVP 1 | PWA funzionante | Solo + Live capogruppo, QR, questionario, media gruppo, percorsi statici | 4-6 settimane
+MVP 2 | Admin + RAG Ollama | CRUD luoghi/opere, prompt controllati, generazione narrazioni | 6-8 settimane
+MVP 3 | Live guida interna + sensory | Dashboard regia, cuffiette/audio, profumi, tisane, trigger manuali | 4-6 settimane
+Fase 2 | Event/performance + report | Installazioni artisti, proiezioni, report aggregati, export dossier | variabile
+
+==== FOGLIO: 09_Backlog ====
+SENTIMI - backlog iniziale
+ID | User story / task | Area | Priorità | Release
+AUTH-01 | Login admin/guida | Admin | Alta | MVP
+PLACE-01 | CRUD luoghi, sale, mappe | Admin | Alta | MVP
+WORK-01 | CRUD opere, dettagli e tag emotivi | Admin | Alta | MVP
+SOLO-01 | Percorso individuale da QR | PWA | Alta | MVP
+LIVE-01 | Creazione sessione live con QR | Live | Alta | MVP
+LIVE-02 | Media emotiva aggregata del gruppo | Live | Alta | MVP
+LIVE-03 | Ruolo capogruppo vs guida interna | RBAC | Alta | MVP
+AI-01 | OllamaProvider per Llama 3.2.1 | AI | Alta | MVP+
+AI-02 | RAG locale su opere e dettagli | AI | Alta | MVP+
+SENS-01 | Cuffiette/audio personale + trascrizioni | Sensory | Media | MVP+
+SENS-02 | Profumi e tisane come trigger manuali | Sensory | Media | MVP+
+REPORT-01 | Report anonimo sessione | Report | Media | MVP+
+
+==== FOGLIO: 10_Etica_Privacy ====
+SENTIMI - rischi, etica e sicurezza
+Tema | Rischio | Mitigazione
+No diagnosi | Non usare etichette cliniche | Copia: disposizione emotiva / energia / bisogno narrativo
+Anonimato | Nessun account per partecipanti | Token anonimi, dati aggregati, no nomi
+Profumi | Rischio allergie/sensibilità | Avviso chiaro e possibilità di percorso senza profumo
+Audio | Disturbo altri visitatori | Cuffiette standard; cassa solo in eventi autorizzati
+Minori | Privacy e linguaggio | Questionari semplici, dati anonimi, consenso scuola/famiglia se necessario
+AI | Allucinazioni/toni impropri | RAG, prompt, fallback statico, approvazione curatoriale
+

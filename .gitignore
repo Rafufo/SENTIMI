@@ -1,0 +1,28 @@
+# Backend
+backend/.env
+backend/.env.*
+backend/vendor/
+backend/storage/app/private/
+backend/storage/app/public/
+backend/storage/framework/cache/
+backend/storage/framework/sessions/
+backend/storage/framework/views/
+backend/storage/logs/
+backend/bootstrap/cache/
+backend/public/storage
+backend/.phpunit.result.cache
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+
+# Music files (copyrighted, not redistributable — add locally)
+frontend/public/music/**/*.mp3
+
+# Misc
+.DS_Store
+Thumbs.db
+.claude/
+*.log

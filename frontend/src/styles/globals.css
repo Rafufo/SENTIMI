@@ -1,0 +1,128 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   SENTIMI — Global CSS  (Brand Refresh 2026)
+   Tema chiaro visitatore per default; .sentimi-admin override scuro
+   ============================================================ */
+
+@layer base {
+  html {
+    /* Tema visitatore: avorio caldo + testo blu profondo */
+    @apply bg-sentimi-bg text-sentimi-deep;
+    font-family: 'Lato', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply overflow-x-hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { @apply bg-transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-sentimi-sabbia rounded-full; }
+
+  /* Admin scrollbar override */
+  .sentimi-admin ::-webkit-scrollbar-thumb { @apply bg-white/20; }
+
+  /* Range input — visitor */
+  input[type="range"] { @apply appearance-none bg-transparent; }
+  input[type="range"]::-webkit-slider-track { @apply h-1.5 rounded-full bg-sentimi-sabbia; }
+  input[type="range"]::-webkit-slider-thumb {
+    @apply appearance-none w-5 h-5 rounded-full bg-sentimi-teal cursor-pointer;
+    margin-top: -5px;
+    box-shadow: 0 0 0 3px rgba(11,107,107,0.15);
+  }
+
+  /* Range input — admin */
+  .sentimi-admin input[type="range"]::-webkit-slider-track { @apply bg-white/10; }
+  .sentimi-admin input[type="range"]::-webkit-slider-thumb {
+    @apply bg-sentimi-teal;
+    box-shadow: 0 0 0 3px rgba(11,107,107,0.25);
+  }
+}
+
+@layer components {
+
+  /* ── CARDS ──────────────────────────────────────────────── */
+
+  /* Visitor (default): carta bianca con bordo sabbia */
+  .sentimi-card {
+    @apply bg-white border border-sentimi-sabbia/70 rounded-2xl p-5 shadow-sm;
+  }
+
+  /* Admin override: dark glass */
+  .sentimi-admin .sentimi-card {
+    background: rgba(255,255,255,0.04);
+    border-color: rgba(255,255,255,0.08);
+    @apply backdrop-blur-sm shadow-none;
+  }
+
+  /* ── INPUTS ─────────────────────────────────────────────── */
+
+  .sentimi-input {
+    @apply w-full bg-white border border-sentimi-sabbia rounded-xl px-4 py-3
+           text-sentimi-deep placeholder:text-sentimi-muted
+           focus:outline-none focus:border-sentimi-teal/60 focus:ring-1 focus:ring-sentimi-teal/25
+           transition-colors;
+  }
+
+  .sentimi-admin .sentimi-input {
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(255,255,255,0.10);
+    @apply text-sentimi-light placeholder:text-sentimi-muted;
+  }
+  .sentimi-admin .sentimi-input:focus {
+    border-color: rgba(11,107,107,0.5);
+  }
+
+  /* ── BUTTONS ─────────────────────────────────────────────── */
+
+  /* Teal primario — funziona su entrambi i temi */
+  .sentimi-btn-primary {
+    @apply bg-sentimi-teal hover:bg-sentimi-deep
+           text-white font-sans font-semibold
+           px-6 py-3.5 rounded-2xl
+           transition-all duration-200 active:scale-[0.98]
+           focus:outline-none focus:ring-2 focus:ring-sentimi-teal/40;
+  }
+
+  /* Ghost / outline — visitor light */
+  .sentimi-btn-secondary {
+    @apply bg-transparent hover:bg-sentimi-sabbia/70
+           border border-sentimi-sabbia hover:border-sentimi-teal/30
+           text-sentimi-deep font-body
+           px-6 py-3.5 rounded-2xl
+           transition-all duration-200 active:scale-[0.98]
+           focus:outline-none;
+  }
+
+  /* Ghost — admin dark override */
+  .sentimi-admin .sentimi-btn-secondary {
+    @apply hover:bg-white/10 border-white/10 hover:border-white/30 text-sentimi-light;
+  }
+
+  /* Rosa Corallo CTA — visitor accento caldo */
+  .sentimi-btn-accent {
+    @apply bg-sentimi-corallo hover:bg-[#b87470]
+           text-white font-sans font-semibold
+           px-6 py-3.5 rounded-2xl
+           transition-all duration-200 active:scale-[0.98]
+           focus:outline-none focus:ring-2 focus:ring-sentimi-corallo/30;
+  }
+
+  /* ── SAFE AREA ───────────────────────────────────────────── */
+  .pt-safe { padding-top: calc(env(safe-area-inset-top) + 0.5rem); }
+  .pt-safe-4 { padding-top: calc(env(safe-area-inset-top) + 1rem); }
+  .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+
+  /* ── ADMIN WRAPPER ───────────────────────────────────────── */
+  .sentimi-admin {
+    @apply bg-sentimi-dark text-sentimi-light;
+    font-family: 'Lato', system-ui, sans-serif;
+  }
+}

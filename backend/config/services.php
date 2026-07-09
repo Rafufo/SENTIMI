@@ -13,6 +13,15 @@ return [
         'timeout' => (int) env('PIPER_TIMEOUT', 60),
     ],
 
+    'sso_bridge' => [
+        // Segreto dedicato per il ponte SSO da BCplatform (JIT provisioning).
+        // MAI lo stesso segreto usato per le sessioni interne Sanctum.
+        // Deve essere identico a quello configurato sull'hub BCplatform.
+        'secret'   => env('SSO_BRIDGE_SECRET', 'dev-bridge-secret-change-in-production'),
+        'issuer'   => env('SSO_BRIDGE_ISSUER', 'bcplatform'),
+        'audience' => env('SSO_AUDIENCE', 'sentimi'),
+    ],
+
     'ollama' => [
         'base_url'       => env('OLLAMA_BASE_URL', 'http://localhost:11434'),
         'model'          => env('OLLAMA_MODEL', 'qwen2.5:7b'),

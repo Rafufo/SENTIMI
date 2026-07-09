@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Auth\SsoController;
 use App\Http\Controllers\Api\Public\PlaceController as PublicPlaceController;
 use App\Http\Controllers\Api\Solo\SoloSessionController;
 use App\Http\Controllers\Api\Live\LiveSessionController;
@@ -45,6 +46,8 @@ Route::prefix('auth')->group(function () {
     Route::post('/login',   [AuthController::class, 'login']);
     Route::post('/logout',  [AuthController::class, 'logout'])->middleware('auth:sanctum');
     Route::get('/me',       [AuthController::class, 'me'])->middleware('auth:sanctum');
+    // Ponte SSO da BCplatform: e' esso stesso il login, non va dietro auth:sanctum.
+    Route::post('/sso-consume', [SsoController::class, 'consume']);
 });
 
 /*

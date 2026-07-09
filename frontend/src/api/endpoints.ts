@@ -11,6 +11,9 @@ export const authApi = {
     api.post<{ token: string; user: AuthUser }>('/auth/login', { email, password }),
   logout: () => api.post('/auth/logout'),
   me: () => api.get<AuthUser>('/auth/me'),
+  // Ponte SSO da BCplatform: consuma il token-ponte, ottiene un token Sanctum normale.
+  ssoConsume: (token: string) =>
+    api.post<{ token: string; user: AuthUser }>('/auth/sso-consume', { token }),
 }
 
 // ---- Public ----

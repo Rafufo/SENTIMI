@@ -26,6 +26,7 @@ import GuideDashboardPage   from '@/pages/live/GuideDashboardPage'
 
 // Auth
 import LoginPage            from '@/pages/auth/LoginPage'
+import SsoConsumePage       from '@/pages/auth/SsoConsumePage'
 
 // Admin
 import AdminLayout          from '@/components/admin/AdminLayout'
@@ -93,6 +94,7 @@ export default function App() {
 
       {/* Auth */}
       <Route path="/login"    element={<LoginPage />} />
+      <Route path="/sso/consume" element={<SsoConsumePage />} />
       <Route path="/dashboard" element={<RoleRedirect />} />
 
       {/* Legal */}

@@ -12,6 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Dietro Caddy: senza questo Laravel ignora X-Forwarded-Proto e genera
+        // URL assoluti in http:// (redirect, asset, link nelle email).
+        // I container non pubblicano porte: l'unico ingresso e' il proxy.
+        $middleware->trustProxies(at: '*');
+
         $middleware->api(prepend: [
             \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
         ]);

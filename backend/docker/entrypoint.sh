@@ -9,10 +9,25 @@ if [ -z "$APP_KEY" ]; then
   php artisan key:generate --force
 fi
 
+# Attesa del database. NB: non usare `migrate:status` come sonda: su un DB
+# vuoto fallisce con "Migration table not found" perche' la tabella
+# `migrations` viene creata dal primo `migrate` -> attesa infinita.
+# Qui la connessione e' considerata pronta se `db:show` funziona, oppure se
+# `migrate:status` fallisce proprio per tabella mancante (il che prova che la
+# connessione al DB e' riuscita).
 echo "[entrypoint] attendo il database..."
-until php artisan migrate:status >/dev/null 2>&1; do
+i=0
+until php artisan db:show >/dev/null 2>&1 \
+   || php artisan migrate:status 2>&1 | grep -qi 'Migration table not found'; do
+  i=$((i+1))
+  if [ "$i" -ge 60 ]; then
+    echo "[entrypoint] ERRORE: database non raggiungibile dopo 120s. Dettaglio:"
+    php artisan db:show 2>&1 | tail -20
+    exit 1
+  fi
   sleep 2
 done
+echo "[entrypoint] database raggiungibile."
 
 # Le migrazioni le esegue SOLO il container web (RUN_MIGRATIONS!=0); il worker
 # le salta per evitare una race sul primo boot.
@@ -22,10 +37,14 @@ if [ "${RUN_MIGRATIONS:-1}" != "0" ]; then
   php artisan storage:link || true
 fi
 
-echo "[entrypoint] cache config/route/view..."
+echo "[entrypoint] cache config/route..."
 php artisan config:cache
 php artisan route:cache
-php artisan view:cache
+# view:cache solo se esistono template Blade: questo backend e' API-only e
+# senza resources/views il comando fallisce con "directory does not exist".
+if [ -d resources/views ]; then
+  php artisan view:cache
+fi
 
 # permessi runtime su storage/cache (montati come volume)
 chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true

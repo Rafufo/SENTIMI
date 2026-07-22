@@ -17,6 +17,23 @@ return Application::configure(basePath: dirname(__DIR__))
         // I container non pubblicano porte: l'unico ingresso e' il proxy.
         $middleware->trustProxies(at: '*');
 
+        // Il consumo del token-ponte SSO non puo' passare dalla verifica CSRF.
+        // EnsureFrontendRequestsAreStateful (sotto) rende stateful le chiamate
+        // dallo stesso dominio, quindi Laravel pretende un cookie XSRF-TOKEN;
+        // ma qui l'utente ATTERRA da BCplatform su una pagina appena caricata,
+        // senza alcuna sessione precedente, e la POST veniva respinta con 419
+        // prima ancora di raggiungere il controller. Il sintomo era fuorviante:
+        // il frontend mostrava "token SSO scaduto o non valido" mentre il token
+        // non era mai stato nemmeno letto.
+        //
+        // Escluderlo non indebolisce nulla: la credenziale e' il JWT stesso,
+        // firmato, monouso (jti registrato) e con scadenza breve. Il CSRF
+        // protegge dall'uso implicito di una sessione gia' attiva, che qui per
+        // definizione non esiste ancora.
+        $middleware->validateCsrfTokens(except: [
+            'api/auth/sso-consume',
+        ]);
+
         $middleware->api(prepend: [
             \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
         ]);

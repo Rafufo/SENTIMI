@@ -35,6 +35,15 @@ if [ "${RUN_MIGRATIONS:-1}" != "0" ]; then
   echo "[entrypoint] migrazioni..."
   php artisan migrate --force
   php artisan storage:link || true
+
+  # I ruoli sono struttura, non dati di esempio: il seeder e' idempotente e va
+  # eseguito sempre. Senza, la tabella roles resta vuota, e il frontend --
+  # che instrada in base a roles.includes('admin') -- manda tutti sulla home
+  # visitatore, amministratori compresi.
+  # Dentro questo blocco perche' lo esegua solo il web: il worker lo salta,
+  # come per le migrazioni.
+  echo "[entrypoint] ruoli applicativi..."
+  php artisan db:seed --class=Database\\Seeders\\RoleSeeder --force || true
 fi
 
 echo "[entrypoint] cache config/route..."

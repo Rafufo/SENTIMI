@@ -57,6 +57,16 @@ class SsoController extends Controller
             ],
         );
 
+        // Chi arriva dal menu di BCplatform e' amministratore della propria
+        // organizzazione: senza un ruolo il frontend lo instrada sulla home
+        // visitatore, perche' il controllo roles.includes('admin') fallisce.
+        // Assegnato SOLO se l'utente non ha ancora alcun ruolo, cosi' un
+        // eventuale declassamento deciso dentro Sentimi non viene
+        // sovrascritto al prossimo accesso.
+        if ($user->roles()->count() === 0) {
+            $user->syncRoles(['admin']);
+        }
+
         $token = $user->createToken('sentimi-token')->plainTextToken;
 
         return response()->json([

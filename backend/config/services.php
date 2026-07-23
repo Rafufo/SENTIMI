@@ -11,6 +11,9 @@ return [
         'model'   => env('PIPER_MODEL', ''),
         'config'  => env('PIPER_CONFIG', ''),
         'timeout' => (int) env('PIPER_TIMEOUT', 60),
+        'url'          => env('TTS_URL', ''),
+        'voice'        => env('TTS_VOICE', 'it_IT-paola-medium'),
+        'http_timeout' => (int) env('TTS_TIMEOUT', 300),
     ],
 
     'sso_bridge' => [

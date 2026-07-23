@@ -10,7 +10,7 @@ class PathStep extends Model
     use HasFactory;
 
     protected $fillable = [
-        'path_id', 'work_id', 'detail_id', 'order_index',
+        'path_id', 'work_id', 'detail_id', 'order_index', 'emotion_name',
         'instruction', 'question', 'gesture', 'sensory_trigger_id',
     ];
 

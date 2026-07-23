@@ -69,7 +69,7 @@ export default function WorkPage() {
 
     setLoading(true)
     aiApi
-      .generateNarration(step.work.id, dominantEmotion?.name, 'it')
+      .generateNarration(step.work.id, step.emotion_name ?? dominantEmotion?.name, 'it')
       .then(({ data }) => {
         if (data.parsed) {
           setNarration(data.parsed)

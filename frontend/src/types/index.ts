@@ -77,6 +77,7 @@ export interface SensoryTrigger {
 export interface PathStep {
   id: number
   order_index: number
+  emotion_name?: string
   instruction?: string
   question?: string
   gesture?: string

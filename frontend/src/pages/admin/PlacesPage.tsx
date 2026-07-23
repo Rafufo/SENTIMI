@@ -35,7 +35,7 @@ export default function PlacesPage() {
     setGenPaths(p.id)
     try {
       const { data } = await placesApi.generatePaths(p.id)
-      toast.add(data.message, data.paths_created > 0 ? 'success' : 'info')
+      toast.add(data.message, 'info')
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } }
       toast.add(err?.response?.data?.message ?? 'Errore nella generazione dei percorsi.', 'error')

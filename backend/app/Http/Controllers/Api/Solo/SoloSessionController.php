@@ -112,6 +112,7 @@ class SoloSessionController extends Controller
                 'steps'            => $path->steps->map(fn ($step) => [
                     'id'          => $step->id,
                     'order_index' => $step->order_index,
+                    'emotion_name'=> $step->emotion_name,
                     'instruction' => $step->instruction,
                     'question'    => $step->question,
                     'gesture'     => $step->gesture,

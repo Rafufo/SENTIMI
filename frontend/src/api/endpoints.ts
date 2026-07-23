@@ -83,7 +83,7 @@ export const liveApi = {
 
 export const placesApi = {
   generatePaths: (placeId: number) =>
-    api.post<{ message: string; paths_created: number; steps_created: number }>(
+    api.post<{ message: string; status: string }>(
       `/admin/places/${placeId}/generate-paths`),
 }
 

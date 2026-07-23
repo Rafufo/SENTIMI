@@ -29,7 +29,7 @@ export const MUSIC_BY_EMOTION: Record<string, Track[]> = {
     { title: 'Cornfield Chase',            artist: 'Hans Zimmer',          file: 'tensione/zimmer_cornfield.mp3' },
     { title: 'Exchange',                   artist: 'Massive Attack',       file: 'tensione/massive_attack_exchange.mp3' },
     { title: 'Campfire',                   artist: 'Jon Hopkins',          file: 'tensione/jon_hopkins_campfire.mp3' },
-    { title: 'The Last of Us (Main Theme)',artist: 'Gustavo Santaolalla',  file: 'tensione/santaolalla_tlou..mp3' },
+    { title: 'The Last of Us (Main Theme)',artist: 'Gustavo Santaolalla',  file: 'tensione/santaolalla_tlou.mp3' },
     { title: 'Suspirium',                  artist: 'Thom Yorke',           file: 'tensione/yorke_suspirium.mp3' },
   ],
 
@@ -56,7 +56,7 @@ export const MUSIC_BY_EMOTION: Record<string, Track[]> = {
     { title: 'Cornfield Chase',            artist: 'Hans Zimmer',          file: 'curiosita/zimmer_cornfield.mp3' },
     { title: 'Exchange',                   artist: 'Massive Attack',       file: 'curiosita/massive_attack_exchange.mp3' },
     { title: 'Campfire',                   artist: 'Jon Hopkins',          file: 'curiosita/jon_hopkins_campfire.mp3' },
-    { title: 'The Last of Us (Main Theme)',artist: 'Gustavo Santaolalla',  file: 'curiosita/santaolalla_tlou..mp3' },
+    { title: 'The Last of Us (Main Theme)',artist: 'Gustavo Santaolalla',  file: 'curiosita/santaolalla_tlou.mp3' },
     { title: 'Suspirium',                  artist: 'Thom Yorke',           file: 'curiosita/yorke_suspirium.mp3' },
   ],
 }

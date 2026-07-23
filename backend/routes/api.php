@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Solo\SoloSessionController;
 use App\Http\Controllers\Api\Live\LiveSessionController;
 use App\Http\Controllers\Api\Admin\PlaceController as AdminPlaceController;
 use App\Http\Controllers\Api\Admin\RoomController;
+use App\Http\Controllers\Api\Admin\PathGenerationController;
 use App\Http\Controllers\Api\Admin\WorkController;
 use App\Http\Controllers\Api\Admin\WorkDetailController;
 use App\Http\Controllers\Api\Admin\EmotionController;
@@ -80,6 +81,7 @@ Route::prefix('live-sessions')->group(function () {
 */
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin|curator'])->group(function () {
     Route::apiResource('places',       AdminPlaceController::class);
+    Route::post('places/{place}/generate-paths', [PathGenerationController::class, 'generate']);
     Route::apiResource('rooms',        RoomController::class);
     Route::apiResource('works',        WorkController::class);
     Route::post('works/{work}/upload-image',          [WorkController::class, 'uploadImage']);

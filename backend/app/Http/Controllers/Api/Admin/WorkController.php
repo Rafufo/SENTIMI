@@ -35,6 +35,7 @@ class WorkController extends Controller
             'description'       => 'nullable|string',
             'visibility_notes'  => 'nullable|string',
             'is_active'         => 'sometimes|boolean',
+            'is_validated'      => 'sometimes|boolean',
         ]);
 
         return response()->json(Work::create($data), 201);

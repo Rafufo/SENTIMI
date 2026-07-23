@@ -29,7 +29,7 @@ const EMPTY: Omit<Work, 'id'> = {
 }
 
 export default function WorksPage() {
-  const { data, loading, create, update, remove } = useAdminResource<Work>({ url: '/admin/works' })
+  const { data, loading, create, update, remove, refetch } = useAdminResource<Work>({ url: '/admin/works' })
   const { data: places } = useAdminResource<Place>({ url: '/admin/places' })
 
   const [modalOpen, setModalOpen] = useState(false)
@@ -177,6 +177,9 @@ export default function WorksPage() {
         await worksApi.uploadImage(savedWork.id, imageFile)
       } catch { /* ignore */ }
       setUploadingImage(false)
+      // La lista era stata aggiornata da create/update PRIMA dell'upload:
+      // rileggo ora, altrimenti l'immagine appare solo dopo un edit+save.
+      await refetch()
     }
 
     setSaving(false)

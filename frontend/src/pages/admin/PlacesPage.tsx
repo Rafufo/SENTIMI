@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { MapPin, CheckCircle, XCircle, QrCode } from 'lucide-react'
+import { MapPin, CheckCircle, XCircle, QrCode, Route as RouteIcon } from 'lucide-react'
 import PageHeader from '@/components/admin/PageHeader'
 import DataTable from '@/components/admin/DataTable'
 import Modal from '@/components/admin/Modal'
 import FormField, { Input, Textarea, Select, Toggle } from '@/components/admin/FormField'
 import QRGenerator from '@/components/QRGenerator'
 import { useAdminResource } from '@/hooks/useAdminResource'
+import { placesApi } from '@/api/endpoints'
+import { useToastStore } from '@/store/sessionStore'
 
 interface Place {
   id: number
@@ -26,6 +28,21 @@ export default function PlacesPage() {
   const [form, setForm] = useState<Omit<Place, 'id'>>(EMPTY)
   const [saving, setSaving] = useState(false)
   const [qrPlace, setQrPlace] = useState<Place | null>(null)
+  const [genPaths, setGenPaths] = useState<number | null>(null)
+  const toast = useToastStore()
+
+  const handleGeneratePaths = async (p: Place) => {
+    setGenPaths(p.id)
+    try {
+      const { data } = await placesApi.generatePaths(p.id)
+      toast.add(data.message, data.paths_created > 0 ? 'success' : 'info')
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } }
+      toast.add(err?.response?.data?.message ?? 'Errore nella generazione dei percorsi.', 'error')
+    } finally {
+      setGenPaths(null)
+    }
+  }
 
   const openCreate = () => { setEditing(null); setForm(EMPTY); setModalOpen(true) }
   const openEdit = (p: Place) => { setEditing(p); setForm({ name: p.name, type: p.type, description: p.description ?? '', address: p.address ?? '', is_active: p.is_active }); setModalOpen(true) }
@@ -55,15 +72,25 @@ export default function PlacesPage() {
           },
           {
             key: 'id',
-            label: 'QR',
+            label: 'Azioni',
             render: (p) => (
-              <button
-                onClick={(e) => { e.stopPropagation(); setQrPlace(p) }}
-                className="p-1.5 rounded-lg text-sentimi-muted hover:text-sentimi-accent hover:bg-sentimi-accent/10 transition-colors"
-                title="Mostra QR code"
-              >
-                <QrCode size={15} />
-              </button>
+              <div className="flex gap-1">
+                <button
+                  onClick={(e) => { e.stopPropagation(); handleGeneratePaths(p) }}
+                  disabled={genPaths === p.id}
+                  className="p-1.5 rounded-lg text-sentimi-muted hover:text-sentimi-teal hover:bg-sentimi-teal/10 transition-colors disabled:opacity-40"
+                  title="Genera percorsi dalle narrazioni AI approvate"
+                >
+                  <RouteIcon size={15} className={genPaths === p.id ? 'animate-pulse' : ''} />
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setQrPlace(p) }}
+                  className="p-1.5 rounded-lg text-sentimi-muted hover:text-sentimi-accent hover:bg-sentimi-accent/10 transition-colors"
+                  title="Mostra QR code"
+                >
+                  <QrCode size={15} />
+                </button>
+              </div>
             ),
           },
         ]}

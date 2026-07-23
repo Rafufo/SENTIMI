@@ -81,6 +81,12 @@ export const liveApi = {
 
 // ---- Admin Works ----
 
+export const placesApi = {
+  generatePaths: (placeId: number) =>
+    api.post<{ message: string; paths_created: number; steps_created: number }>(
+      `/admin/places/${placeId}/generate-paths`),
+}
+
 export const worksApi = {
   uploadImage: (workId: number, file: File) => {
     const fd = new FormData()

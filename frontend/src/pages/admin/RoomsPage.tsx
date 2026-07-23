@@ -12,10 +12,10 @@ interface Room {
   name: string
   description?: string
   floor?: string
-  order?: number
+  sort_order?: number
 }
 
-const EMPTY: Omit<Room, 'id'> = { place_id: 0, name: '', description: '', floor: '', order: 0 }
+const EMPTY: Omit<Room, 'id'> = { place_id: 0, name: '', description: '', floor: '', sort_order: 0 }
 
 interface Place { id: number; name: string }
 
@@ -31,7 +31,7 @@ export default function RoomsPage() {
   const openCreate = () => { setEditing(null); setForm(EMPTY); setModalOpen(true) }
   const openEdit = (r: Room) => {
     setEditing(r)
-    setForm({ place_id: r.place_id, name: r.name, description: r.description ?? '', floor: r.floor ?? '', order: r.order ?? 0 })
+    setForm({ place_id: r.place_id, name: r.name, description: r.description ?? '', floor: r.floor ?? '', sort_order: r.sort_order ?? 0 })
     setModalOpen(true)
   }
 
@@ -62,9 +62,9 @@ export default function RoomsPage() {
       render: (r: Room) => <span className="text-sentimi-muted text-sm">{r.floor || '—'}</span>,
     },
     {
-      key: 'order' as const,
+      key: 'sort_order' as const,
       label: 'Ordine',
-      render: (r: Room) => <span className="text-sentimi-muted text-sm">{r.order ?? '—'}</span>,
+      render: (r: Room) => <span className="text-sentimi-muted text-sm">{r.sort_order ?? '—'}</span>,
     },
   ]
 
@@ -115,8 +115,8 @@ export default function RoomsPage() {
 
           <FormField label="Ordine di visita">
             <Input
-              value={String(form.order ?? 0)}
-              onChange={(e) => setForm((f) => ({ ...f, order: Number(e.target.value) }))}
+              value={String(form.sort_order ?? 0)}
+              onChange={(e) => setForm((f) => ({ ...f, sort_order: Number(e.target.value) }))}
               placeholder="0"
             />
           </FormField>

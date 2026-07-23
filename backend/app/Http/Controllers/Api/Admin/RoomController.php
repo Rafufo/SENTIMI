@@ -24,7 +24,8 @@ class RoomController extends Controller
             'description' => 'nullable|string',
             'map_x'       => 'nullable|numeric',
             'map_y'       => 'nullable|numeric',
-            'floor'       => 'sometimes|integer',
+            'floor'       => 'nullable|string|max:50',
+            'sort_order'  => 'sometimes|integer',
         ]);
 
         return response()->json(Room::create($data), 201);
@@ -37,7 +38,7 @@ class RoomController extends Controller
 
     public function update(Request $request, Room $room)
     {
-        $room->update($request->only(['name', 'description', 'map_x', 'map_y', 'floor', 'is_active']));
+        $room->update($request->only(['name', 'description', 'map_x', 'map_y', 'floor', 'sort_order', 'is_active']));
 
         return response()->json($room);
     }

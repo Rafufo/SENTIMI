@@ -11,7 +11,7 @@ class Room extends Model
 
     protected $fillable = [
         'place_id', 'name', 'description',
-        'map_x', 'map_y', 'floor', 'image_path', 'is_active',
+        'map_x', 'map_y', 'floor', 'sort_order', 'image_path', 'is_active',
     ];
 
     protected $casts = ['is_active' => 'boolean'];

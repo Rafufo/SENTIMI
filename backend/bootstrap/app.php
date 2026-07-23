@@ -32,6 +32,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // definizione non esiste ancora.
         $middleware->validateCsrfTokens(except: [
             'api/auth/sso-consume',
+            // Flusso visitatore anonimo: nessuna sessione, l'identita' e' un
+            // anonymous_token esplicito nel corpo/URL, non un cookie. Il CSRF
+            // protegge dall'uso implicito di una sessione gia' attiva -- che qui
+            // per definizione non esiste -- e respingeva le POST con 419 prima
+            // ancora del controller. Stessa logica dell'esclusione SSO sopra.
+            'api/solo/*',
+            'api/ai/generate-narration',
+            'api/ai/generate-final-card',
+            'api/live-sessions/*/join',
+            'api/live-sessions/*/answers',
         ]);
 
         $middleware->api(prepend: [

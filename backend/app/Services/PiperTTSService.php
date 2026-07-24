@@ -14,6 +14,23 @@ class PiperTTSService
     private string $url;
     private string $voice;
     private int $httpTimeout;
+    private float $baseSpeed;
+
+    /**
+     * Tono per emozione con un'unica voce Piper: [length_scale, pitch_semitoni].
+     * length_scale > 1 rallenta (il parlato a 1.0 risultava troppo veloce);
+     * il pitch da' colore (piu' grave e lento per gli stati raccolti, piu'
+     * acuto e vivo per quelli aperti).
+     */
+    private const TONE = [
+        'quiete'     => [1.25, -1.5],
+        'malinconia' => [1.28, -2.5],
+        'tensione'   => [1.12, -0.5],
+        'apertura'   => [1.12,  0.5],
+        'meraviglia' => [1.08,  1.5],
+        'curiosità'  => [1.10,  1.0],
+        'curiosita'  => [1.10,  1.0],
+    ];
 
     public function __construct()
     {
@@ -21,11 +38,11 @@ class PiperTTSService
         $this->model   = (string) config('services.piper.model', '');
         $this->config  = (string) config('services.piper.config', '');
         $this->timeout = (int) config('services.piper.timeout', 60);
-        // Microservizio HTTP condiviso (Piper gira su glibc, le immagini app su
-        // musl: non puo' stare nell'immagine). Se configurato, ha la precedenza.
         $this->url         = rtrim((string) config('services.piper.url', ''), '/');
         $this->voice       = (string) config('services.piper.voice', 'it_IT-paola-medium');
         $this->httpTimeout = (int) config('services.piper.http_timeout', 300);
+        // Base piu' lenta del naturale: a 1.0 la guida correva troppo.
+        $this->baseSpeed   = (float) config('services.piper.base_speed', 1.15);
     }
 
     public function isAvailable(): bool
@@ -37,21 +54,48 @@ class PiperTTSService
     }
 
     /**
-     * Synthesizes text → returns the relative storage path (e.g. "tts/abc123.mp3")
-     * so callers can persist it and build URLs later via url('storage/' . $path).
-     * Returns null when TTS is unavailable or generation fails.
+     * Compone il testo che va effettivamente letto ad alta voce: non solo
+     * l'intro, ma anche l'osservazione, la domanda guida e il gesto -- cosi'
+     * il visitatore sente TUTTO, non solo la prima parte.
      */
-    public function synthesize(string $text): ?string
+    /** Appiattisce a stringa i campi che l'IA puo' restituire come array. */
+    public static function flat($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (is_array($value)) {
+            $parts = array_map(
+                fn ($v) => is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE),
+                $value
+            );
+            return trim(implode("\n", $parts));
+        }
+        return is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE);
+    }
+
+    public static function composeSpeech(?string $intro, ?string $observation, ?string $question, ?string $gesture): string
+    {
+        $parts = array_filter(
+            [$intro, $observation, $question, $gesture],
+            fn ($p) => is_string($p) && trim($p) !== ''
+        );
+        return trim(implode("\n\n", array_map('trim', $parts)));
+    }
+
+    /**
+     * Sintetizza il testo → percorso relativo in storage (es. "tts/abc.mp3").
+     * $emotion, se passata, sceglie tono e velocita' del parlato.
+     */
+    public function synthesize(string $text, ?string $emotion = null): ?string
     {
         $text = trim($text);
         if ($text === '') {
             return null;
         }
 
-        // Preferisci il microservizio HTTP quando c'e'; il binario locale resta
-        // come fallback per ambienti dove Piper e' installato nativamente.
         if ($this->url !== '') {
-            return $this->synthesizeHttp($text);
+            return $this->synthesizeHttp($text, $emotion);
         }
 
         if (! $this->isAvailable()) {
@@ -61,26 +105,29 @@ class PiperTTSService
         $cacheKey = hash('sha256', $text . '|' . $this->model);
         $relPath  = 'tts/' . $cacheKey . '.wav';
         $absPath  = storage_path('app/public/' . $relPath);
-
         if (file_exists($absPath) && filesize($absPath) > 0) {
             return $relPath;
         }
-
         $dir = dirname($absPath);
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-
         return $this->runPiper($text, $absPath) ? $relPath : null;
     }
 
-    /**
-     * Sintesi via microservizio HTTP (POST /synthesize → bytes mp3).
-     * Cache per hash del testo+voce: la stessa narrazione non si risintetizza.
-     */
-    private function synthesizeHttp(string $text): ?string
+    private function toneFor(?string $emotion): array
     {
-        $cacheKey = hash('sha256', $text . '|' . $this->voice . '|mp3');
+        $key = $emotion !== null ? mb_strtolower(trim($emotion)) : '';
+        [$speed, $pitch] = self::TONE[$key] ?? [$this->baseSpeed, 0.0];
+        return [$speed, $pitch];
+    }
+
+    private function synthesizeHttp(string $text, ?string $emotion): ?string
+    {
+        [$speed, $pitch] = $this->toneFor($emotion);
+
+        // La cache dipende da testo+voce+tono: emozioni diverse -> file diversi.
+        $cacheKey = hash('sha256', $text . '|' . $this->voice . "|{$speed}|{$pitch}|mp3");
         $relPath  = 'tts/' . $cacheKey . '.mp3';
         $absPath  = storage_path('app/public/' . $relPath);
 
@@ -100,6 +147,8 @@ class PiperTTSService
                     'text'   => $text,
                     'voice'  => $this->voice,
                     'format' => 'mp3',
+                    'speed'  => $speed,
+                    'pitch'  => $pitch,
                 ]);
 
             if (! $resp->successful()) {
@@ -114,7 +163,7 @@ class PiperTTSService
             }
 
             file_put_contents($absPath, $bytes);
-            Log::info('PiperTTS HTTP: ' . basename($absPath) . ' (' . strlen($bytes) . 'B)');
+            Log::info('PiperTTS HTTP: ' . basename($absPath) . ' (' . strlen($bytes) . "B, speed={$speed} pitch={$pitch})");
             return $relPath;
         } catch (\Throwable $e) {
             Log::error('PiperTTS HTTP error: ' . $e->getMessage());
@@ -130,12 +179,7 @@ class PiperTTSService
             $cmd[] = $this->config;
         }
 
-        $spec = [
-            0 => ['pipe', 'r'],
-            1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
-        ];
-
+        $spec = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
         $proc = proc_open($cmd, $spec, $pipes);
         if (! is_resource($proc)) {
             Log::error('PiperTTS: proc_open failed — bin: ' . $this->bin);

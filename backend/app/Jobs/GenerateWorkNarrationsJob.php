@@ -76,8 +76,15 @@ class GenerateWorkNarrationsJob implements ShouldQueue
                     continue;
                 }
 
-                $audioText = $parsed['audio_text'] ?? null;
-                $audioPath = $audioText ? $tts->synthesize($audioText) : null;
+                // Testo audio completo (intro+osservazione+domanda+gesto) e tono
+                // in base all'emozione della narrazione.
+                $audioText = \App\Services\PiperTTSService::composeSpeech(
+                    \App\Services\PiperTTSService::flat($parsed['intro'] ?? null),
+                    \App\Services\PiperTTSService::flat($parsed['observation_detail'] ?? null),
+                    \App\Services\PiperTTSService::flat($parsed['guide_question'] ?? null),
+                    \App\Services\PiperTTSService::flat($parsed['gesture'] ?? null),
+                );
+                $audioPath = $audioText !== '' ? $tts->synthesize($audioText, $emotionName) : null;
 
                 WorkNarration::updateOrCreate(
                     ['work_id' => $this->workId, 'emotion_name' => $emotionName],

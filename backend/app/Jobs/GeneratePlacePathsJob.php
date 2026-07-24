@@ -111,19 +111,29 @@ class GeneratePlacePathsJob implements ShouldQueue
                     Log::warning("GeneratePlacePathsJob: niente narrazione per {$work->title}/{$emotion}");
                     continue;
                 }
-                $audioText = $parsed['audio_text'] ?? null;
-                $audioPath = $audioText ? $tts->synthesize($audioText) : null;
+                // L'IA a volte restituisce un array per un campo (es. una lista
+                // di domande): va appiattito a stringa o il save esplode con
+                // "Array to string conversion".
+                $intro    = $this->flat($parsed['intro'] ?? null);
+                $observ   = $this->flat($parsed['observation_detail'] ?? null);
+                $question = $this->flat($parsed['guide_question'] ?? null);
+                $gesture  = $this->flat($parsed['gesture'] ?? null);
+
+                // Il testo letto ad alta voce comprende TUTTO: intro, osservazione,
+                // domanda guida e gesto. Il tono lo da' l'emozione della narrazione.
+                $audioText = PiperTTSService::composeSpeech($intro, $observ, $question, $gesture);
+                $audioPath = $audioText !== '' ? $tts->synthesize($audioText, $emotion) : null;
 
                 WorkNarration::updateOrCreate(
                     ['work_id' => $work->id, 'emotion_name' => $emotion],
                     [
-                        'title'              => $parsed['title']              ?? null,
-                        'intro'              => $parsed['intro']              ?? null,
-                        'observation_detail' => $parsed['observation_detail'] ?? null,
-                        'guide_question'     => $parsed['guide_question']     ?? null,
-                        'gesture'            => $parsed['gesture']            ?? null,
+                        'title'              => $this->flat($parsed['title'] ?? null),
+                        'intro'              => $intro,
+                        'observation_detail' => $observ,
+                        'guide_question'     => $question,
+                        'gesture'            => $gesture,
                         'audio_text'         => $audioText,
-                        'safety_note'        => $parsed['safety_note']        ?? null,
+                        'safety_note'        => $this->flat($parsed['safety_note'] ?? null),
                         'audio_path'         => $audioPath,
                         'is_approved'        => true, // auto-approvazione richiesta
                         'model_used'         => $result['model'] ?? config('services.ollama.model'),
@@ -188,6 +198,22 @@ class GeneratePlacePathsJob implements ShouldQueue
         }
 
         Log::info("GeneratePlacePathsJob: luogo {$place->id} -> " . count(self::PAIRS) . " percorsi, {$n} tappe ciascuno.");
+    }
+
+    /** Appiattisce a stringa i campi che l'IA puo' restituire come array. */
+    private function flat($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (is_array($value)) {
+            $parts = array_map(
+                fn ($v) => is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE),
+                $value
+            );
+            return trim(implode("\n", $parts));
+        }
+        return is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE);
     }
 
     private function analyze(OllamaProvider $ai, Work $work): string

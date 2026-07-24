@@ -17,20 +17,23 @@ class PiperTTSService
     private float $baseSpeed;
 
     /**
-     * Tono per emozione con un'unica voce Piper: [length_scale, pitch_semitoni].
-     * length_scale > 1 rallenta (il parlato a 1.0 risultava troppo veloce);
-     * il pitch da' colore (piu' grave e lento per gli stati raccolti, piu'
-     * acuto e vivo per quelli aperti).
+     * Tono per emozione con un'unica voce Piper:
+     * [length_scale, pitch_semitoni, pausa_tra_blocchi_ms].
+     * length_scale > 1 rallenta; il pitch da' colore; pausa_ms e' il silenzio
+     * tra intro/osservazione/domanda/gesto (piu' lungo per gli stati raccolti).
      */
     private const TONE = [
-        'quiete'     => [1.25, -1.5],
-        'malinconia' => [1.28, -2.5],
-        'tensione'   => [1.12, -0.5],
-        'apertura'   => [1.12,  0.5],
-        'meraviglia' => [1.08,  1.5],
-        'curiosità'  => [1.10,  1.0],
-        'curiosita'  => [1.10,  1.0],
+        'quiete'     => [1.42, -1.5,  950],
+        'malinconia' => [1.45, -2.5, 1000],
+        'tensione'   => [1.32, -0.5,  750],
+        'apertura'   => [1.32,  0.5,  750],
+        'meraviglia' => [1.25,  1.5,  650],
+        'curiosità'  => [1.28,  1.0,  700],
+        'curiosita'  => [1.28,  1.0,  700],
     ];
+
+    // Pausa dopo ogni frase dentro un blocco (Piper --sentence_silence).
+    private const SENTENCE_SILENCE = 0.45;
 
     public function __construct()
     {
@@ -42,7 +45,7 @@ class PiperTTSService
         $this->voice       = (string) config('services.piper.voice', 'it_IT-paola-medium');
         $this->httpTimeout = (int) config('services.piper.http_timeout', 300);
         // Base piu' lenta del naturale: a 1.0 la guida correva troppo.
-        $this->baseSpeed   = (float) config('services.piper.base_speed', 1.15);
+        $this->baseSpeed   = (float) config('services.piper.base_speed', 1.35);
     }
 
     public function isAvailable(): bool
@@ -118,16 +121,16 @@ class PiperTTSService
     private function toneFor(?string $emotion): array
     {
         $key = $emotion !== null ? mb_strtolower(trim($emotion)) : '';
-        [$speed, $pitch] = self::TONE[$key] ?? [$this->baseSpeed, 0.0];
-        return [$speed, $pitch];
+        return self::TONE[$key] ?? [$this->baseSpeed, 0.0, 800];
     }
 
     private function synthesizeHttp(string $text, ?string $emotion): ?string
     {
-        [$speed, $pitch] = $this->toneFor($emotion);
+        [$speed, $pitch, $pauseMs] = $this->toneFor($emotion);
+        $ss = self::SENTENCE_SILENCE;
 
-        // La cache dipende da testo+voce+tono: emozioni diverse -> file diversi.
-        $cacheKey = hash('sha256', $text . '|' . $this->voice . "|{$speed}|{$pitch}|mp3");
+        // La cache dipende da testo+voce+prosodia: parametri diversi -> file diversi.
+        $cacheKey = hash('sha256', $text . '|' . $this->voice . "|{$speed}|{$pitch}|{$pauseMs}|{$ss}|mp3");
         $relPath  = 'tts/' . $cacheKey . '.mp3';
         $absPath  = storage_path('app/public/' . $relPath);
 
@@ -144,11 +147,13 @@ class PiperTTSService
             $resp = Http::timeout($this->httpTimeout)
                 ->acceptJson()
                 ->post($this->url . '/synthesize', [
-                    'text'   => $text,
-                    'voice'  => $this->voice,
-                    'format' => 'mp3',
-                    'speed'  => $speed,
-                    'pitch'  => $pitch,
+                    'text'             => $text,
+                    'voice'            => $this->voice,
+                    'format'           => 'mp3',
+                    'speed'            => $speed,
+                    'pitch'            => $pitch,
+                    'pause_ms'         => $pauseMs,
+                    'sentence_silence' => $ss,
                 ]);
 
             if (! $resp->successful()) {

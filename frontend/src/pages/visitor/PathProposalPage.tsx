@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useSoloStore } from '@/store/sessionStore'
-import { useT } from '@/i18n'
+import { useT, emotionKey } from '@/i18n'
 import SentimiLogo from '@/components/SentimiLogo'
 import MapDisplay from '@/components/MapDisplay'
 import { Clock, ArrowRight } from 'lucide-react'
@@ -14,6 +14,15 @@ export default function PathProposalPage() {
     navigate('/solo/start')
     return null
   }
+
+  // Titolo e direzione localizzati dal target_direction ("start→target"),
+  // traducendo i nomi delle emozioni. Se il formato non c'e', si usa il titolo grezzo.
+  const dirs = (path.target_direction ?? '').split('→').map((x) => x.trim())
+  const fromE = emotionKey(dirs[0]) ? t(emotionKey(dirs[0])) : dirs[0]
+  const toE = emotionKey(dirs[1]) ? t(emotionKey(dirs[1])) : dirs[1]
+  const localTitle = dirs.length === 2 && dirs[0] && dirs[1]
+    ? t('pp.fromTo', { from: fromE, to: toE })
+    : path.title
 
   return (
     <div className="min-h-screen bg-sentimi-gradient-warm flex flex-col p-6 gap-6">
@@ -40,16 +49,16 @@ export default function PathProposalPage() {
         {/* Info percorso */}
         <div className="sentimi-card">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-sans font-semibold text-xl text-sentimi-deep">{path.title}</h2>
+            <h2 className="font-sans font-semibold text-xl text-sentimi-deep">{localTitle}</h2>
             <div className="flex items-center gap-1 text-sentimi-muted text-sm">
               <Clock size={14} />
               <span>{path.duration_minutes}'</span>
             </div>
           </div>
 
-          {path.target_direction && (
+          {dirs.length === 2 && dirs[0] && dirs[1] && (
             <p className="text-sentimi-muted text-sm italic mb-4 font-body">
-              {t('pp.direction')}: {path.target_direction}
+              {t('pp.direction')}: {fromE} → {toE}
             </p>
           )}
 

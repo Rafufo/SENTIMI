@@ -60,6 +60,7 @@ const D: Dict = {
 
   // ── Proposta percorso ──
   'pp.disposition': { it: 'Disposizione emotiva: {name}', en: 'Emotional disposition: {name}', fr: 'Disposition émotionnelle : {name}', de: 'Emotionale Verfassung: {name}', es: 'Disposición emocional: {name}' },
+  'pp.fromTo':      { it: 'Da {from} a {to}', en: 'From {from} to {to}', fr: 'De {from} à {to}', de: 'Von {from} zu {to}', es: 'De {from} a {to}' },
   'pp.propose':     { it: 'Ti proponiamo un percorso su misura per la tua visita a', en: 'We propose a tailored path for your visit to', fr: 'Nous te proposons un parcours sur mesure pour ta visite à', de: 'Wir schlagen dir einen maßgeschneiderten Weg für deinen Besuch in', es: 'Te proponemos un recorrido a medida para tu visita a' },
   'pp.direction':   { it: 'Direzione', en: 'Direction', fr: 'Direction', de: 'Richtung', es: 'Dirección' },
   'pp.start':       { it: 'Inizia il percorso', en: 'Start the path', fr: 'Commencer le parcours', de: 'Weg beginnen', es: 'Comenzar el recorrido' },
@@ -120,6 +121,15 @@ const D: Dict = {
   'ld.codePh':    { it: 'Codice sessione (es. AB1234)', en: 'Session code (e.g. AB1234)', fr: 'Code de session (ex. AB1234)', de: 'Sitzungscode (z. B. AB1234)', es: 'Código de sesión (p. ej. AB1234)' },
   'ld.enter':     { it: 'Entra nella sessione', en: 'Enter the session', fr: 'Entrer dans la session', de: 'Sitzung betreten', es: 'Entrar en la sesión' },
   'ld.back':      { it: '← Indietro', en: '← Back', fr: '← Retour', de: '← Zurück', es: '← Atrás' },
+}
+
+// Mappa il nome-emozione italiano (usato nei dati backend) alla chiave i18n.
+const EM_KEY: Record<string, string> = {
+  quiete: 'em.quiete', tensione: 'em.tensione', meraviglia: 'em.meraviglia',
+  malinconia: 'em.malinconia', apertura: 'em.apertura', 'curiosità': 'em.curiosita', curiosita: 'em.curiosita',
+}
+export function emotionKey(name?: string): string {
+  return name ? (EM_KEY[name.trim().toLowerCase()] ?? '') : ''
 }
 
 export function useT(override?: Language) {

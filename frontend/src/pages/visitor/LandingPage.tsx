@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ScanLine, Users, LogIn } from 'lucide-react'
 import SentimiLogo from '@/components/SentimiLogo'
+import { useT } from '@/i18n'
 
 export default function LandingPage() {
   const navigate = useNavigate()
+  const t = useT()
   const [code, setCode] = useState('')
   const [mode, setMode] = useState<'home' | 'join'>('home')
 
@@ -27,8 +29,8 @@ export default function LandingPage() {
           >
             <ScanLine size={22} />
             <div className="text-left">
-              <div className="font-semibold">Visita Solo</div>
-              <div className="text-xs opacity-75 font-normal">Scansiona QR dell'opera o del luogo</div>
+              <div className="font-semibold">{t('ld.solo')}</div>
+              <div className="text-xs opacity-75 font-normal">{t('ld.scan')}</div>
             </div>
           </button>
 
@@ -39,8 +41,8 @@ export default function LandingPage() {
           >
             <Users size={22} />
             <div className="text-left">
-              <div className="font-semibold">Unisciti a un gruppo</div>
-              <div className="text-xs opacity-60 font-normal">Hai un codice sessione? Entra qui</div>
+              <div className="font-semibold">{t('ld.group')}</div>
+              <div className="text-xs opacity-60 font-normal">{t('ld.haveCode')}</div>
             </div>
           </button>
 
@@ -50,23 +52,23 @@ export default function LandingPage() {
             className="w-full py-3 text-sentimi-muted text-sm flex items-center justify-center gap-2 hover:text-sentimi-deep transition-colors"
           >
             <LogIn size={16} />
-            Accesso guida / admin
+            {t('ld.guide')}
           </button>
         </div>
       ) : (
         <div className="w-full max-w-sm space-y-4 animate-slide-up">
           <div className="sentimi-card">
             <h2 className="font-sans font-semibold text-xl text-sentimi-deep mb-1">
-              Unisciti alla sessione
+              {t('ld.joinS')}
             </h2>
             <p className="text-sentimi-muted text-sm mb-4 font-body">
-              Inserisci il codice fornito dalla guida o dal capogruppo.
+              {t('ld.enterCode')}
             </p>
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Codice sessione (es. AB1234)"
+              placeholder={t('ld.codePh')}
               maxLength={8}
               className="sentimi-input text-center font-mono text-xl tracking-widest uppercase"
               onKeyDown={(e) => e.key === 'Enter' && handleJoinLive()}
@@ -78,14 +80,14 @@ export default function LandingPage() {
             disabled={code.trim().length < 4}
             className="sentimi-btn-primary w-full disabled:opacity-40"
           >
-            Entra nella sessione
+            {t('ld.enter')}
           </button>
 
           <button
             onClick={() => setMode('home')}
             className="w-full text-sentimi-muted text-sm py-2 hover:text-sentimi-deep transition-colors"
           >
-            ← Indietro
+            {t('ld.back')}
           </button>
         </div>
       )}

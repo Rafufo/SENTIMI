@@ -4,46 +4,48 @@ import EmotionSlider from '@/components/EmotionSlider'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import { soloApi } from '@/api/endpoints'
 import { useSoloStore } from '@/store/sessionStore'
+import { useT } from '@/i18n'
 import type { Emotion, QuestionnaireAnswer } from '@/types'
 import { ChevronRight } from 'lucide-react'
 
 const QUESTIONS = [
   {
     id: 1,
-    text: 'Come ti senti in questo momento?',
+    textKey: 'qn.q1',
     options: [
-      { value: 'quiete',     label: 'Quiete',     color: '#6B8FA0' },
-      { value: 'tensione',   label: 'Tensione',   color: '#B83A30' },
-      { value: 'meraviglia', label: 'Meraviglia', color: '#E8941F' },
-      { value: 'malinconia', label: 'Malinconia', color: '#7B42A8' },
-      { value: 'apertura',   label: 'Apertura',   color: '#2A9A5A' },
-      { value: 'curiosità',  label: 'Curiosità',  color: '#2478B0' },
+      { value: 'quiete',     tkey: 'em.quiete',     color: '#6B8FA0' },
+      { value: 'tensione',   tkey: 'em.tensione',   color: '#B83A30' },
+      { value: 'meraviglia', tkey: 'em.meraviglia', color: '#E8941F' },
+      { value: 'malinconia', tkey: 'em.malinconia', color: '#7B42A8' },
+      { value: 'apertura',   tkey: 'em.apertura',   color: '#2A9A5A' },
+      { value: 'curiosità',  tkey: 'em.curiosita',  color: '#2478B0' },
     ],
   },
   {
     id: 2,
-    text: 'Cosa cerchi in questo luogo?',
+    textKey: 'qn.q2',
     options: [
-      { value: 'quiete',     label: 'Silenzio e raccoglimento', color: '#6B8FA0' },
-      { value: 'meraviglia', label: 'Sorpresa e scoperta',      color: '#E8941F' },
-      { value: 'apertura',   label: 'Connessione e dialogo',    color: '#2A9A5A' },
-      { value: 'curiosità',  label: 'Conoscenza e dettagli',    color: '#2478B0' },
+      { value: 'quiete',     tkey: 'q2.quiete',     color: '#6B8FA0' },
+      { value: 'meraviglia', tkey: 'q2.meraviglia', color: '#E8941F' },
+      { value: 'apertura',   tkey: 'q2.apertura',   color: '#2A9A5A' },
+      { value: 'curiosità',  tkey: 'q2.curiosita',  color: '#2478B0' },
     ],
   },
   {
     id: 3,
-    text: "Con quale energia sei entrato/a oggi?",
+    textKey: 'qn.q3',
     options: [
-      { value: 'tensione',   label: 'Frenetica',  color: '#B83A30' },
-      { value: 'malinconia', label: 'Riflessiva', color: '#7B42A8' },
-      { value: 'apertura',   label: 'Leggera',    color: '#2A9A5A' },
-      { value: 'quiete',     label: 'Raccolta',   color: '#6B8FA0' },
+      { value: 'tensione',   tkey: 'q3.tensione',   color: '#B83A30' },
+      { value: 'malinconia', tkey: 'q3.malinconia', color: '#7B42A8' },
+      { value: 'apertura',   tkey: 'q3.apertura',   color: '#2A9A5A' },
+      { value: 'quiete',     tkey: 'q3.quiete',     color: '#6B8FA0' },
     ],
   },
 ]
 
 export default function QuestionnairePage() {
   const navigate = useNavigate()
+  const t = useT()
   const { token, setEmotion, setPath } = useSoloStore()
 
   const [step, setStep] = useState(0)
@@ -58,7 +60,12 @@ export default function QuestionnairePage() {
     return null
   }
 
-  const question = QUESTIONS[step]
+  const raw = QUESTIONS[step]
+  const question = {
+    id: raw.id,
+    text: t(raw.textKey),
+    options: raw.options.map((o) => ({ value: o.value, label: t(o.tkey), color: o.color })),
+  }
   const isLast = step === QUESTIONS.length - 1
 
   const handleChange = (value: string, intensity: number) => {
@@ -97,7 +104,7 @@ export default function QuestionnairePage() {
       setPath(pathRes.data.path)
       navigate('/solo/path')
     } catch {
-      setError('Errore nella comunicazione con il server.')
+      setError(t('qn.error'))
     } finally {
       setLoading(false)
     }
@@ -119,7 +126,7 @@ export default function QuestionnairePage() {
       <div className="flex-1 flex flex-col justify-center max-w-md mx-auto w-full gap-6">
         <div className="animate-slide-up">
           <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-2 font-body">
-            Domanda {step + 1} di {QUESTIONS.length}
+            {t('qn.of', { n: step + 1, t: QUESTIONS.length })}
           </p>
 
           <EmotionSlider
@@ -134,14 +141,14 @@ export default function QuestionnairePage() {
         {error && <p className="text-red-500 text-sm">{error}</p>}
 
         {loading ? (
-          <LoadingSpinner message="Elaborazione in corso..." />
+          <LoadingSpinner message={t('qn.processing')} />
         ) : (
           <button
             onClick={handleNext}
             disabled={!currentValue}
             className="sentimi-btn-primary w-full disabled:opacity-40 flex items-center justify-center gap-2"
           >
-            {isLast ? 'Scopri il tuo percorso' : 'Avanti'}
+            {isLast ? t('qn.discover') : t('qn.next')}
             <ChevronRight size={18} />
           </button>
         )}

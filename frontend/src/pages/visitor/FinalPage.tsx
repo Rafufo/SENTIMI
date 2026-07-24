@@ -2,19 +2,24 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSoloStore } from '@/store/sessionStore'
 import { soloApi, aiApi } from '@/api/endpoints'
+import { useT } from '@/i18n'
 import SentimiLogo from '@/components/SentimiLogo'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import { Sparkles } from 'lucide-react'
 
-const WORD_SUGGESTIONS = [
-  'silenzio', 'luce', 'meraviglia', 'radici', 'respiro',
-  'confine', 'presenza', 'vuoto', 'colore', 'tempo',
-  'movimento', 'memoria', 'soglia', 'eco', 'trama',
-]
+const WORD_SUGGESTIONS: Record<string, string[]> = {
+  it: ['silenzio', 'luce', 'meraviglia', 'radici', 'respiro', 'confine', 'presenza', 'vuoto', 'colore', 'tempo', 'movimento', 'memoria', 'soglia', 'eco', 'trama'],
+  en: ['silence', 'light', 'wonder', 'roots', 'breath', 'boundary', 'presence', 'emptiness', 'colour', 'time', 'movement', 'memory', 'threshold', 'echo', 'weave'],
+  fr: ['silence', 'lumière', 'émerveillement', 'racines', 'souffle', 'frontière', 'présence', 'vide', 'couleur', 'temps', 'mouvement', 'mémoire', 'seuil', 'écho', 'trame'],
+  de: ['Stille', 'Licht', 'Staunen', 'Wurzeln', 'Atem', 'Grenze', 'Präsenz', 'Leere', 'Farbe', 'Zeit', 'Bewegung', 'Erinnerung', 'Schwelle', 'Echo', 'Gewebe'],
+  es: ['silencio', 'luz', 'asombro', 'raíces', 'aliento', 'frontera', 'presencia', 'vacío', 'color', 'tiempo', 'movimiento', 'memoria', 'umbral', 'eco', 'trama'],
+}
 
 export default function FinalPage() {
   const navigate = useNavigate()
-  const { token, dominantEmotion, placeName, setFinalWord, completeSession, resetSolo } = useSoloStore()
+  const t = useT()
+  const { token, dominantEmotion, placeName, language, setFinalWord, completeSession, resetSolo } = useSoloStore()
+  const suggestions = WORD_SUGGESTIONS[language] ?? WORD_SUGGESTIONS.it
 
   const [word, setWord] = useState('')
   const [loading, setLoading] = useState(false)
@@ -31,7 +36,7 @@ export default function FinalPage() {
       const { data } = await aiApi.generateFinalCard(
         word.trim(),
         dominantEmotion?.name,
-        placeName ?? 'il museo',
+        placeName ?? t('fn.themuseum'),
       )
       setCard(data.parsed?.intro ?? data.output ?? null)
       setDone(true)
@@ -71,17 +76,16 @@ export default function FinalPage() {
 
           <div className="border-t border-sentimi-sabbia pt-4">
             <p className="text-sentimi-muted text-sm font-body">
-              Hai visitato{' '}
-              <strong className="text-sentimi-deep">{placeName ?? 'il museo'}</strong> con SENTIMI.
+              {t('fn.visited', { place: placeName ?? t('fn.themuseum') })}
             </p>
             <p className="text-sentimi-muted/60 text-xs mt-1 font-body">
-              La tua esperienza è rimasta anonima.
+              {t('fn.anon')}
             </p>
           </div>
         </div>
 
         <button onClick={handleRestart} className="sentimi-btn-secondary">
-          Nuova visita
+          {t('fn.new')}
         </button>
       </div>
     )
@@ -94,17 +98,16 @@ export default function FinalPage() {
       <div className="sentimi-card max-w-sm w-full space-y-6 animate-slide-up">
         <div>
           <h2 className="font-sans font-semibold text-2xl text-sentimi-deep mb-2">
-            Una parola per chiudere
+            {t('fn.title')}
           </h2>
           <p className="text-sentimi-muted text-sm leading-relaxed font-body">
-            Al termine di questa visita, quale parola risuona in te? Scegli tra i suggerimenti o
-            scrivi la tua.
+            {t('fn.sub')}
           </p>
         </div>
 
         {/* Suggerimenti */}
         <div className="flex flex-wrap gap-2">
-          {WORD_SUGGESTIONS.map((w) => (
+          {suggestions.map((w) => (
             <button
               key={w}
               onClick={() => setWord(w)}
@@ -123,14 +126,14 @@ export default function FinalPage() {
           type="text"
           value={word}
           onChange={(e) => setWord(e.target.value)}
-          placeholder="o scrivi la tua parola..."
+          placeholder={t('fn.placeholder')}
           maxLength={50}
           className="sentimi-input text-center font-sans text-xl"
         />
       </div>
 
       {loading ? (
-        <LoadingSpinner message="Creando la tua cartolina..." />
+        <LoadingSpinner message={t('fn.creating')} />
       ) : (
         <button
           onClick={handleSubmit}
@@ -138,7 +141,7 @@ export default function FinalPage() {
           className="sentimi-btn-accent w-full max-w-sm disabled:opacity-40 flex items-center justify-center gap-2"
         >
           <Sparkles size={18} />
-          Ricevi la tua cartolina
+          {t('fn.receive')}
         </button>
       )}
     </div>

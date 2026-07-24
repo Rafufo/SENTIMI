@@ -1,11 +1,13 @@
 import { useNavigate } from 'react-router-dom'
 import { useSoloStore } from '@/store/sessionStore'
+import { useT } from '@/i18n'
 import SentimiLogo from '@/components/SentimiLogo'
 import MapDisplay from '@/components/MapDisplay'
 import { Clock, ArrowRight } from 'lucide-react'
 
 export default function PathProposalPage() {
   const navigate = useNavigate()
+  const t = useT()
   const { path, dominantEmotion, placeName } = useSoloStore()
 
   if (!path) {
@@ -26,10 +28,10 @@ export default function PathProposalPage() {
             style={{ borderLeftColor: dominantEmotion.color }}
           >
             <p className="font-sans font-semibold text-sentimi-deep text-lg mb-1">
-              {dominantEmotion.safe_copy ?? `Disposizione emotiva: ${dominantEmotion.name}`}
+              {dominantEmotion.safe_copy ?? t('pp.disposition', { name: dominantEmotion.name })}
             </p>
             <p className="text-sentimi-muted text-sm font-body">
-              Ti proponiamo un percorso su misura per la tua visita a{' '}
+              {t('pp.propose')}{' '}
               <strong className="text-sentimi-deep">{placeName}</strong>.
             </p>
           </div>
@@ -47,7 +49,7 @@ export default function PathProposalPage() {
 
           {path.target_direction && (
             <p className="text-sentimi-muted text-sm italic mb-4 font-body">
-              Direzione: {path.target_direction}
+              {t('pp.direction')}: {path.target_direction}
             </p>
           )}
 
@@ -58,7 +60,7 @@ export default function PathProposalPage() {
           onClick={() => navigate('/solo/work/0')}
           className="sentimi-btn-primary w-full flex items-center justify-center gap-2"
         >
-          Inizia il percorso
+          {t('pp.start')}
           <ArrowRight size={18} />
         </button>
       </div>

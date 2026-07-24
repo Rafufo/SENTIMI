@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import MusicPlayer from '@/components/MusicPlayer'
+import { useT } from '@/i18n'
 import { MUSIC_BY_EMOTION, FALLBACK_TRACKS } from '@/config/musicTracks'
 
 const BCP47: Record<string, string> = { it: 'it-IT', en: 'en-US', fr: 'fr-FR', de: 'de-DE', es: 'es-ES' }
@@ -34,6 +35,7 @@ export default function WorkPage() {
   const stepIndex = Number(stepIndexParam ?? 0)
 
   const { path, token, dominantEmotion, language, advanceStep } = useSoloStore()
+  const t = useT()
   const [phase, setPhase] = useState<Phase>('navigate')
   const [narration, setNarration] = useState<AiNarration | null>(null)
   const [isFallback, setIsFallback] = useState(false)
@@ -163,7 +165,7 @@ export default function WorkPage() {
 
           <div className="text-center">
             <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-1 font-body">
-              Tappa {stepIndex + 1} / {path.steps.length}
+              {t('wp.step', { n: stepIndex + 1, t: path.steps.length })}
             </p>
             <h1 className="font-sans font-bold text-2xl text-sentimi-deep mb-1">
               {step.work?.title}
@@ -179,7 +181,7 @@ export default function WorkPage() {
           <div className="sentimi-card space-y-4">
             <div className="flex items-center gap-2 text-sentimi-teal text-xs uppercase tracking-widest font-body font-bold">
               <Navigation size={14} />
-              <span>Come trovare l'opera</span>
+              <span>{t('wp.howToFind')}</span>
             </div>
             {step.work?.room_name && (
               <div className="flex items-start gap-3">
@@ -212,13 +214,13 @@ export default function WorkPage() {
 
           {loading && (
             <p className="text-xs text-sentimi-muted text-center font-body px-1">
-              La narrazione si prepara — ascolta qualcosa nel frattempo
+              {t('wp.prepWalking')}
             </p>
           )}
 
           {!loading && narration?.gesture && (
             <div className="sentimi-card bg-sentimi-sabbia/40 text-center px-6 py-4">
-              <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-2 font-body">Prima di iniziare</p>
+              <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-2 font-body">{t('wp.before')}</p>
               <p className="text-sentimi-deep/75 text-sm italic font-body">{narration.gesture}</p>
             </div>
           )}
@@ -235,11 +237,11 @@ export default function WorkPage() {
               className="w-full sentimi-btn-accent flex items-center justify-center gap-2"
             >
               <CheckCircle2 size={18} />
-              Ho trovato l'opera
+              {t('wp.found')}
               {loading && <span className="w-2 h-2 rounded-full bg-white/50 animate-pulse ml-1" />}
             </button>
             <p className="text-center text-sentimi-muted text-xs mt-3 font-body">
-              {loading ? 'La narrazione si prepara mentre cammini…' : "Premi quando sei davanti all'opera"}
+              {loading ? t('wp.prepWalk2') : t('wp.press')}
             </p>
           </div>
         </div>
@@ -265,7 +267,7 @@ export default function WorkPage() {
         {/* Titolo */}
         <div>
           <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-1 font-body">
-            Tappa {stepIndex + 1} / {path.steps.length}
+            {t('wp.step', { n: stepIndex + 1, t: path.steps.length })}
           </p>
           <h1 className="font-sans font-bold text-2xl text-sentimi-deep">{step.work?.title}</h1>
           {step.work?.author && (
@@ -284,14 +286,14 @@ export default function WorkPage() {
 
         {/* Narrazione */}
         {loading ? (
-          <LoadingSpinner message="Preparando la narrazione..." />
+          <LoadingSpinner message={t('wp.prepNarr')} />
         ) : narration ? (
           <>
             <NarrationCard narration={narration} isFallback={isFallback} />
 
             <div className="sentimi-card">
               <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-3 font-body">
-                Ascolta
+                {t('wp.listen')}
               </p>
               <TTSPlayer audioUrl={narration.audio_url} text={ttsText} lang={BCP47[language] ?? "it-IT"} />
             </div>
@@ -345,11 +347,11 @@ export default function WorkPage() {
           >
             {isLastStep ? (
               <>
-                <Flag size={18} /> Concludi la visita
+                <Flag size={18} /> {t('wp.end')}
               </>
             ) : (
               <>
-                Prossima tappa <ChevronRight size={18} />
+                {t('wp.nextStop')} <ChevronRight size={18} />
               </>
             )}
           </button>

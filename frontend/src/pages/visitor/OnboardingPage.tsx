@@ -5,6 +5,7 @@ import SentimiLogo from '@/components/SentimiLogo'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import { soloApi } from '@/api/endpoints'
 import { useSoloStore } from '@/store/sessionStore'
+import { useT } from '@/i18n'
 import type { Language } from '@/types'
 import clsx from 'clsx'
 
@@ -28,6 +29,8 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // L'interfaccia di questa pagina si traduce dal vivo con la lingua scelta qui.
+  const t = useT(language)
   const initSession = useSoloStore((s) => s.initSession)
 
   const handleStart = async () => {
@@ -38,7 +41,7 @@ export default function OnboardingPage() {
       initSession(data, language, duration)
       navigate('/solo/sensory')
     } catch {
-      setError('Non è possibile avviare la sessione. Riprova.')
+      setError(t('ob.error'))
     } finally {
       setLoading(false)
     }
@@ -55,7 +58,7 @@ export default function OnboardingPage() {
           <div className="sentimi-card">
             <div className="flex items-center gap-2 mb-3">
               <Globe size={16} className="text-sentimi-teal" />
-              <h2 className="font-sans font-semibold text-sentimi-deep">Scegli la lingua</h2>
+              <h2 className="font-sans font-semibold text-sentimi-deep">{t('ob.lang')}</h2>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {LANGUAGES.map((lang) => (
@@ -80,7 +83,7 @@ export default function OnboardingPage() {
           <div className="sentimi-card">
             <div className="flex items-center gap-2 mb-3">
               <Clock size={16} className="text-sentimi-teal" />
-              <h2 className="font-sans font-semibold text-sentimi-deep">Quanto tempo hai?</h2>
+              <h2 className="font-sans font-semibold text-sentimi-deep">{t('ob.time')}</h2>
             </div>
             <div className="grid grid-cols-4 gap-2">
               {DURATIONS.map((d) => (
@@ -105,10 +108,10 @@ export default function OnboardingPage() {
           )}
 
           {loading ? (
-            <LoadingSpinner message="Preparando la tua esperienza..." />
+            <LoadingSpinner message={t('ob.preparing')} />
           ) : (
             <button onClick={handleStart} className="sentimi-btn-primary w-full">
-              Inizia la visita
+              {t('ob.start')}
             </button>
           )}
         </div>

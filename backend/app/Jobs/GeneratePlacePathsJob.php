@@ -86,7 +86,8 @@ class GeneratePlacePathsJob implements ShouldQueue
             $visual = null; // analisi immagine una sola volta per opera
             foreach (array_keys($needed[$work->id] ?? []) as $emotion) {
                 $narr = WorkNarration::where('work_id', $work->id)
-                    ->where('emotion_name', $emotion)->first();
+                    ->where('emotion_name', $emotion)
+                    ->where('language', 'it')->first();
 
                 if ($narr && $narr->is_approved) {
                     continue;
@@ -122,10 +123,10 @@ class GeneratePlacePathsJob implements ShouldQueue
                 // Il testo letto ad alta voce comprende TUTTO: intro, osservazione,
                 // domanda guida e gesto. Il tono lo da' l'emozione della narrazione.
                 $audioText = PiperTTSService::composeSpeech($intro, $observ, $question, $gesture);
-                $audioPath = $audioText !== '' ? $tts->synthesize($audioText, $emotion) : null;
+                $audioPath = $audioText !== '' ? $tts->synthesize($audioText, $emotion, 'it') : null;
 
                 WorkNarration::updateOrCreate(
-                    ['work_id' => $work->id, 'emotion_name' => $emotion],
+                    ['work_id' => $work->id, 'emotion_name' => $emotion, 'language' => 'it'],
                     [
                         'title'              => $this->flat($parsed['title'] ?? null),
                         'intro'              => $intro,
@@ -177,6 +178,7 @@ class GeneratePlacePathsJob implements ShouldQueue
                 $emotion = $phaseEmotion($i, $start, $target);
                 $narr = WorkNarration::where('work_id', $work->id)
                     ->where('emotion_name', $emotion)
+                    ->where('language', 'it')
                     ->where('is_approved', true)
                     ->first();
 

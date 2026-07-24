@@ -49,7 +49,7 @@ class ResynthNarrationAudioCommand extends Command
                 $ko++;
                 continue;
             }
-            $path = $tts->synthesize($full, $n->emotion_name);
+            $path = $tts->synthesize($full, $n->emotion_name, $n->language ?? 'it');
             if ($path) {
                 $n->audio_text = $full;
                 $n->audio_path = $path;

@@ -82,6 +82,7 @@ Route::prefix('live-sessions')->group(function () {
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin|curator'])->group(function () {
     Route::apiResource('places',       AdminPlaceController::class);
     Route::post('places/{place}/generate-paths', [PathGenerationController::class, 'generate']);
+    Route::post('places/{place}/generate-language/{lang}', [PathGenerationController::class, 'generateLanguage']);
     Route::apiResource('rooms',        RoomController::class);
     Route::apiResource('works',        WorkController::class);
     Route::post('works/{work}/upload-image',          [WorkController::class, 'uploadImage']);

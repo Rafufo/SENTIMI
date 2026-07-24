@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class WorkNarration extends Model
 {
     protected $fillable = [
-        'work_id', 'emotion_name',
+        'work_id', 'emotion_name', 'language',
         'title', 'intro', 'observation_detail', 'guide_question',
         'gesture', 'audio_text', 'safety_note', 'audio_path',
         'is_approved', 'model_used', 'generated_at',

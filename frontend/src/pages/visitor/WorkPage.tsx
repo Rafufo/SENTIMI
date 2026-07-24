@@ -15,6 +15,8 @@ import clsx from 'clsx'
 import MusicPlayer from '@/components/MusicPlayer'
 import { MUSIC_BY_EMOTION, FALLBACK_TRACKS } from '@/config/musicTracks'
 
+const BCP47: Record<string, string> = { it: 'it-IT', en: 'en-US', fr: 'fr-FR', de: 'de-DE', es: 'es-ES' }
+
 const TRIGGER_ICONS: Record<string, React.ElementType> = {
   tea: Coffee, scent: Wind, audio: Volume2,
 }
@@ -31,7 +33,7 @@ export default function WorkPage() {
   const { stepIndex: stepIndexParam } = useParams<{ stepIndex: string }>()
   const stepIndex = Number(stepIndexParam ?? 0)
 
-  const { path, token, dominantEmotion, advanceStep } = useSoloStore()
+  const { path, token, dominantEmotion, language, advanceStep } = useSoloStore()
   const [phase, setPhase] = useState<Phase>('navigate')
   const [narration, setNarration] = useState<AiNarration | null>(null)
   const [isFallback, setIsFallback] = useState(false)
@@ -69,7 +71,7 @@ export default function WorkPage() {
 
     setLoading(true)
     aiApi
-      .generateNarration(step.work.id, step.emotion_name ?? dominantEmotion?.name, 'it')
+      .generateNarration(step.work.id, step.emotion_name ?? dominantEmotion?.name, language ?? 'it')
       .then(({ data }) => {
         if (data.parsed) {
           setNarration(data.parsed)
@@ -291,7 +293,7 @@ export default function WorkPage() {
               <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-3 font-body">
                 Ascolta
               </p>
-              <TTSPlayer audioUrl={narration.audio_url} text={ttsText} lang="it-IT" />
+              <TTSPlayer audioUrl={narration.audio_url} text={ttsText} lang={BCP47[language] ?? "it-IT"} />
             </div>
           </>
         ) : null}

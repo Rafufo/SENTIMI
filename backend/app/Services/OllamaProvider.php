@@ -109,8 +109,10 @@ PROMPT;
         // Sovrascrive sempre il gesto con quello fisso per l'emozione
         if (! empty($result['parsed'])) {
             $emotion = mb_strtolower(trim($context['emotion'] ?? ''));
-            $result['parsed']['gesture'] = self::GESTURES[$emotion]
-                ?? 'Fai un respiro profondo e osserva l\'opera in silenzio.';
+            $lang = mb_strtolower(trim($context['language'] ?? 'it'));
+            $result['parsed']['gesture'] =
+                (self::GESTURES[$emotion][$lang] ?? self::GESTURES[$emotion]['it'] ?? null)
+                ?? (self::GESTURE_FALLBACK[$lang] ?? self::GESTURE_FALLBACK['it']);
         }
 
         return $result;
@@ -218,18 +220,68 @@ PROMPT;
 
     // Gesti fissi per emozione — non generati dall'AI
     private const GESTURES = [
-        'quiete'     => 'Fai tre respiri lenti e lascia che lo sguardo si posi sull\'opera senza fretta.',
-        'meraviglia'  => 'Apri leggermente le braccia lungo i fianchi, come ad accogliere ciò che vedi.',
-        'tensione'    => 'Porta una mano al petto, senti il battito, poi alza lo sguardo verso l\'opera.',
-        'apertura'    => 'Allarga le spalle, inspira profondamente e guarda l\'opera con occhi nuovi.',
-        'malinconia'  => 'Porta una mano al cuore e rimani in silenzio per qualche secondo.',
-        'curiosità'   => 'Fermati a distanza, poi avvicinati lentamente e scegli un dettaglio da osservare per primo.',
+        'quiete' => [
+            'it' => 'Fai tre respiri lenti e lascia che lo sguardo si posi sull\'opera senza fretta.',
+            'en' => 'Take three slow breaths and let your gaze rest on the artwork, unhurried.',
+            'fr' => 'Prends trois respirations lentes et laisse ton regard se poser sur l\'œuvre, sans hâte.',
+            'de' => 'Atme dreimal langsam und lass deinen Blick ohne Eile auf dem Werk ruhen.',
+            'es' => 'Respira despacio tres veces y deja que tu mirada se pose en la obra, sin prisa.',
+        ],
+        'meraviglia' => [
+            'it' => 'Apri leggermente le braccia lungo i fianchi, come ad accogliere ciò che vedi.',
+            'en' => 'Open your arms slightly at your sides, as if to welcome what you see.',
+            'fr' => 'Ouvre légèrement les bras le long du corps, comme pour accueillir ce que tu vois.',
+            'de' => 'Öffne leicht die Arme an deinen Seiten, als wolltest du das Gesehene empfangen.',
+            'es' => 'Abre ligeramente los brazos a los costados, como para acoger lo que ves.',
+        ],
+        'tensione' => [
+            'it' => 'Porta una mano al petto, senti il battito, poi alza lo sguardo verso l\'opera.',
+            'en' => 'Bring a hand to your chest, feel your heartbeat, then raise your eyes to the artwork.',
+            'fr' => 'Porte une main à ta poitrine, sens ton cœur battre, puis lève les yeux vers l\'œuvre.',
+            'de' => 'Lege eine Hand auf die Brust, spüre deinen Herzschlag, und blicke dann zum Werk auf.',
+            'es' => 'Lleva una mano al pecho, siente tu latido y luego alza la mirada hacia la obra.',
+        ],
+        'apertura' => [
+            'it' => 'Allarga le spalle, inspira profondamente e guarda l\'opera con occhi nuovi.',
+            'en' => 'Widen your shoulders, breathe in deeply, and look at the artwork with new eyes.',
+            'fr' => 'Ouvre les épaules, inspire profondément et regarde l\'œuvre avec un regard neuf.',
+            'de' => 'Weite die Schultern, atme tief ein und betrachte das Werk mit neuen Augen.',
+            'es' => 'Ensancha los hombros, inspira profundamente y mira la obra con ojos nuevos.',
+        ],
+        'malinconia' => [
+            'it' => 'Porta una mano al cuore e rimani in silenzio per qualche secondo.',
+            'en' => 'Bring a hand to your heart and stay in silence for a few seconds.',
+            'fr' => 'Porte une main à ton cœur et reste en silence quelques secondes.',
+            'de' => 'Lege eine Hand auf dein Herz und verweile einige Sekunden in Stille.',
+            'es' => 'Lleva una mano al corazón y permanece en silencio unos segundos.',
+        ],
+        'curiosità' => [
+            'it' => 'Fermati a distanza, poi avvicinati lentamente e scegli un dettaglio da osservare per primo.',
+            'en' => 'Pause at a distance, then step closer slowly and choose one detail to observe first.',
+            'fr' => 'Arrête-toi à distance, puis approche-toi lentement et choisis un détail à observer d\'abord.',
+            'de' => 'Halte auf Abstand inne, tritt dann langsam näher und wähle ein Detail, das du zuerst betrachtest.',
+            'es' => 'Detente a distancia, luego acércate despacio y elige un detalle para observar primero.',
+        ],
+    ];
+
+    private const GESTURE_FALLBACK = [
+        'it' => 'Fai un respiro profondo e osserva l\'opera in silenzio.',
+        'en' => 'Take a deep breath and observe the artwork in silence.',
+        'fr' => 'Prends une profonde inspiration et observe l\'œuvre en silence.',
+        'de' => 'Atme tief durch und betrachte das Werk in Stille.',
+        'es' => 'Respira hondo y observa la obra en silencio.',
     ];
 
     private function buildNarrationPrompt(array $context, array $sources): string
     {
         $work    = $context['work'];
         $emotion = $context['emotion'] ?? 'apertura';
+
+        $langNames = ['it' => 'italiano', 'en' => 'English', 'fr' => 'français', 'de' => 'Deutsch', 'es' => 'español'];
+        $lang = mb_strtolower(trim($context['language'] ?? 'it'));
+        $languageDirective = $lang === 'it'
+            ? ''
+            : "IMPORTANTE: scrivi TUTTI i valori testuali del JSON esclusivamente in {$langNames[$lang]}. Non usare l'italiano nei valori.\n";
 
         // Testo fonte: descrizione + dettagli curatoriali
         $rawText = trim($work['description'] ?? '');
@@ -283,7 +335,7 @@ Con le {$total} frasi riscritte costruisci questo JSON:
 - "audio_text": "intro" e "observation_detail" uniti in un unico testo fluido per la lettura ad alta voce
 - "safety_note": null
 
-Rispondi SOLO con JSON valido. Inizia subito con { e termina con }.
+{$languageDirective}Rispondi SOLO con JSON valido. Inizia subito con { e termina con }.
 PROMPT;
     }
 

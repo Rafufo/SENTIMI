@@ -25,10 +25,12 @@ class NarrationController extends Controller
         $work = Work::with(['details', 'room'])->findOrFail($request->work_id);
 
         // Cerca narrazione pre-generata e approvata per questa emozione
+        $language = $request->language ?? 'it';
         $emotion = $request->emotion;
         if ($emotion) {
             $prebuilt = WorkNarration::where('work_id', $work->id)
                 ->where('emotion_name', $emotion)
+                ->where('language', $language)
                 ->where('is_approved', true)
                 ->first();
 

@@ -59,6 +59,7 @@ class GenerateWorkNarrationsJob implements ShouldQueue
             // Salta se già esiste e non si vuole sovrascrivere
             $existing = WorkNarration::where('work_id', $this->workId)
                 ->where('emotion_name', $emotionName)
+                ->where('language', 'it')
                 ->first();
 
             if ($existing && ! $this->overwrite) {
@@ -84,10 +85,10 @@ class GenerateWorkNarrationsJob implements ShouldQueue
                     \App\Services\PiperTTSService::flat($parsed['guide_question'] ?? null),
                     \App\Services\PiperTTSService::flat($parsed['gesture'] ?? null),
                 );
-                $audioPath = $audioText !== '' ? $tts->synthesize($audioText, $emotionName) : null;
+                $audioPath = $audioText !== '' ? $tts->synthesize($audioText, $emotionName, 'it') : null;
 
                 WorkNarration::updateOrCreate(
-                    ['work_id' => $this->workId, 'emotion_name' => $emotionName],
+                    ['work_id' => $this->workId, 'emotion_name' => $emotionName, 'language' => 'it'],
                     [
                         'title'              => $parsed['title']              ?? null,
                         'intro'              => $parsed['intro']              ?? null,

@@ -24,6 +24,13 @@ export default function PathProposalPage() {
     ? t('pp.fromTo', { from: fromE, to: toE })
     : path.title
 
+  // safe_copy localizzato per emozione; se emozione ignota, ripiega sul testo
+  // del backend o sulla disposizione generica.
+  const scKey = dominantEmotion ? emotionKey(dominantEmotion.name).replace('em.', 'sc.') : ''
+  const disposition = scKey
+    ? t(scKey)
+    : (dominantEmotion?.safe_copy ?? t('pp.disposition', { name: dominantEmotion?.name ?? '' }))
+
   return (
     <div className="min-h-screen bg-sentimi-gradient-warm flex flex-col p-6 gap-6">
       <SentimiLogo size="sm" className="mt-4" />
@@ -37,7 +44,7 @@ export default function PathProposalPage() {
             style={{ borderLeftColor: dominantEmotion.color }}
           >
             <p className="font-sans font-semibold text-sentimi-deep text-lg mb-1">
-              {dominantEmotion.safe_copy ?? t('pp.disposition', { name: dominantEmotion.name })}
+              {disposition}
             </p>
             <p className="text-sentimi-muted text-sm font-body">
               {t('pp.propose')}{' '}

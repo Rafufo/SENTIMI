@@ -24,6 +24,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Non servire la SPA per navigazioni dirette a questi URL:
+        // altrimenti aprire un /storage/*.mp3 restituisce la pagina.
+        navigateFallbackDenylist: [/^\/api\//, /^\/storage\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/.*\/api\/places\/.*\/public/,

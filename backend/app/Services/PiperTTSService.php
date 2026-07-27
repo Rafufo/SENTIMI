@@ -47,7 +47,7 @@ class PiperTTSService
 
     // Voce per lingua: ogni lingua ha il suo modello Piper madrelingua.
     private const VOICE_BY_LANG = [
-        'it' => 'it_IT-riccardo-x_low',
+        'it' => 'it_IT-paola-medium',
         'en' => 'en_US-lessac-medium',
         'fr' => 'fr_FR-siwis-medium',
         'de' => 'de_DE-thorsten-medium',
@@ -56,7 +56,7 @@ class PiperTTSService
 
     // Fattore di velocita' per lingua (>1 = piu' lento). riccardo legge un po'
     // svelto: rallentiamo solo l'italiano, senza toccare le altre voci.
-    private const LANG_SPEED = ['it' => 1.20];
+    private const LANG_SPEED = ['it' => 1.08];
 
     public function __construct()
     {

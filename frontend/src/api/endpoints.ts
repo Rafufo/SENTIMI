@@ -129,6 +129,6 @@ export const aiApi = {
       work_id: workId, emotion, language, session_id: sessionId,
     }),
 
-  generateFinalCard: (finalWord: string, emotion: string | undefined, placeName: string) =>
-    api.post<AiResponse>('/ai/generate-final-card', { final_word: finalWord, emotion, place_name: placeName }),
+  generateFinalCard: (finalWord: string, emotion: string | undefined, placeName: string, language = 'it') =>
+    api.post<AiResponse>('/ai/generate-final-card', { final_word: finalWord, emotion, place_name: placeName, language }),
 }

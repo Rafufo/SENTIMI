@@ -37,6 +37,7 @@ export default function FinalPage() {
         word.trim(),
         dominantEmotion?.name,
         placeName ?? t('fn.themuseum'),
+        language,
       )
       setCard(data.parsed?.intro ?? data.output ?? null)
       setDone(true)

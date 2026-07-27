@@ -80,6 +80,7 @@ class NarrationController extends Controller
             'final_word'  => 'required|string|max:100',
             'emotion'     => 'nullable|string',
             'place_name'  => 'required|string',
+            'language'    => 'sometimes|string|max:5',
         ]);
 
         $result = $this->ai->generateFinalCard($request->all());

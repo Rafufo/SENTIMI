@@ -137,12 +137,17 @@ PROMPT;
 
     public function generateFinalCard(array $context): array
     {
+        $lc = ['it' => 'italiano', 'en' => 'English', 'fr' => 'français', 'de' => 'Deutsch', 'es' => 'español'];
+        $lang = mb_strtolower(trim($context['language'] ?? 'it'));
+        $langName = $lc[$lang] ?? 'italiano';
+        $langDir = $lang === 'it' ? '' : " Scrivi la cartolina esclusivamente in {$langName}.";
         $prompt = sprintf(
             "Il visitatore ha scelto la parola finale: \"%s\".\nEmozione del percorso: %s.\nLuogo: %s.\n\n"
-            . "Genera una cartolina poetica brevissima (2-3 frasi). Rispondi in JSON con i campi: title, intro, audio_text.",
+            . "Genera una cartolina poetica brevissima (2-3 frasi).%s Rispondi in JSON con i campi: title, intro, audio_text.",
             $context['final_word'],
             $context['emotion'] ?? 'non specificata',
-            $context['place_name']
+            $context['place_name'],
+            $langDir
         );
 
         return $this->callWithFallback(
@@ -151,8 +156,14 @@ PROMPT;
             sessionType: 'solo',
             fallback:    [
                 'parsed' => [
-                    'title' => 'La tua cartolina',
-                    'intro' => "Hai visitato {$context['place_name']} con la parola \"{$context['final_word']}\". Un momento custodito.",
+                    'title' => ['it' => 'La tua cartolina', 'en' => 'Your postcard', 'fr' => 'Ta carte', 'de' => 'Deine Postkarte', 'es' => 'Tu postal'][$lang] ?? 'La tua cartolina',
+                    'intro' => [
+                        'it' => "Hai visitato {$context['place_name']} con la parola \"{$context['final_word']}\". Un momento custodito.",
+                        'en' => "You visited {$context['place_name']} with the word \"{$context['final_word']}\". A moment to keep.",
+                        'fr' => "Tu as visité {$context['place_name']} avec le mot \"{$context['final_word']}\". Un instant précieux.",
+                        'de' => "Du hast {$context['place_name']} mit dem Wort \"{$context['final_word']}\" besucht. Ein bewahrter Moment.",
+                        'es' => "Has visitado {$context['place_name']} con la palabra \"{$context['final_word']}\". Un momento guardado.",
+                    ][$lang] ?? "Hai visitato {$context['place_name']} con la parola \"{$context['final_word']}\". Un momento custodito.",
                     'audio_text' => '',
                 ],
             ]

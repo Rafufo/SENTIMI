@@ -40,9 +40,14 @@ class PiperTTSService
     // e' qui che si crea la calma, senza deformare la voce.
     private const SENTENCE_SILENCE = 0.6;
 
+    // Articolazione: valori piu' bassi dei default Piper (0.667 / 0.8) rendono
+    // la pronuncia piu' netta e uniforme -- meno "lettere mangiate".
+    private const NOISE_SCALE = 0.55;
+    private const NOISE_W = 0.6;
+
     // Voce per lingua: ogni lingua ha il suo modello Piper madrelingua.
     private const VOICE_BY_LANG = [
-        'it' => 'it_IT-paola-medium',
+        'it' => 'it_IT-riccardo-x_low',
         'en' => 'en_US-lessac-medium',
         'fr' => 'fr_FR-siwis-medium',
         'de' => 'de_DE-thorsten-medium',
@@ -148,8 +153,10 @@ class PiperTTSService
         [$speed, $pitch, $pauseMs] = $this->toneFor($emotion);
         $ss = self::SENTENCE_SILENCE;
 
+        $ns = self::NOISE_SCALE;
+        $nw = self::NOISE_W;
         // La cache dipende da testo+voce+prosodia: parametri diversi -> file diversi.
-        $cacheKey = hash('sha256', $text . '|' . $voice . "|{$speed}|{$pitch}|{$pauseMs}|{$ss}|mp3");
+        $cacheKey = hash('sha256', $text . '|' . $voice . "|{$speed}|{$pitch}|{$pauseMs}|{$ss}|{$ns}|{$nw}|mp3");
         $relPath  = 'tts/' . $cacheKey . '.mp3';
         $absPath  = storage_path('app/public/' . $relPath);
 
@@ -173,6 +180,8 @@ class PiperTTSService
                     'pitch'            => $pitch,
                     'pause_ms'         => $pauseMs,
                     'sentence_silence' => $ss,
+                    'noise_scale'      => $ns,
+                    'noise_w'          => $nw,
                 ]);
 
             if (! $resp->successful()) {

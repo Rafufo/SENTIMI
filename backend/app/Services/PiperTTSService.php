@@ -54,6 +54,10 @@ class PiperTTSService
         'es' => 'es_ES-davefx-medium',
     ];
 
+    // Fattore di velocita' per lingua (>1 = piu' lento). riccardo legge un po'
+    // svelto: rallentiamo solo l'italiano, senza toccare le altre voci.
+    private const LANG_SPEED = ['it' => 1.12];
+
     public function __construct()
     {
         $this->bin     = (string) config('services.piper.bin', '');
@@ -122,7 +126,7 @@ class PiperTTSService
         }
 
         if ($this->url !== '') {
-            return $this->synthesizeHttp($text, $emotion, $this->voiceFor($language));
+            return $this->synthesizeHttp($text, $emotion, $this->voiceFor($language), mb_strtolower(trim($language)));
         }
 
         if (! $this->isAvailable()) {
@@ -148,9 +152,10 @@ class PiperTTSService
         return self::TONE[$key] ?? [$this->baseSpeed, 0.0, 800];
     }
 
-    private function synthesizeHttp(string $text, ?string $emotion, string $voice): ?string
+    private function synthesizeHttp(string $text, ?string $emotion, string $voice, string $language = 'it'): ?string
     {
         [$speed, $pitch, $pauseMs] = $this->toneFor($emotion);
+        $speed = round($speed * (self::LANG_SPEED[$language] ?? 1.0), 3);
         $ss = self::SENTENCE_SILENCE;
 
         $ns = self::NOISE_SCALE;

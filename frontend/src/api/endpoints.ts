@@ -97,6 +97,8 @@ export const worksApi = {
   },
   generateNarrations: (workId: number, overwrite = false, temperature?: number) =>
     api.post<{ message: string; work_id: number }>(`/admin/works/${workId}/generate-narrations`, { overwrite, temperature }),
+  generateWorkTts: (workId: number) =>
+    api.post<{ message: string; work_id: number; count: number }>(`/admin/works/${workId}/generate-tts`),
   narrationStatus: (workId: number) =>
     api.get<{ count: number; approved: number; narrations: NarrationStatus[] }>(`/admin/works/${workId}/narration-status`),
   approveNarration: (workId: number, narrationId: number) =>
@@ -116,6 +118,7 @@ export interface NarrationStatus {
   audio_text: string | null
   safety_note: string | null
   audio_path: string | null
+  audio_url: string | null
   model_used: string | null
   is_approved: boolean
   generated_at: string | null

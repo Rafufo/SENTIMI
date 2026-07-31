@@ -87,6 +87,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin|curator'])->grou
     Route::apiResource('works',        WorkController::class);
     Route::post('works/{work}/upload-image',          [WorkController::class, 'uploadImage']);
     Route::post('works/{work}/generate-narrations',   [WorkController::class, 'generateNarrations']);
+    Route::post('works/{work}/generate-tts',          [WorkController::class, 'generateWorkTts']);
     Route::get('works/{work}/narration-status',       [WorkController::class, 'narrationStatus']);
     Route::post('works/{work}/narrations/{narration}/approve', [WorkController::class, 'approveNarration']);
     Route::put('works/{work}/narrations/{narration}',          [WorkController::class, 'updateNarration']);

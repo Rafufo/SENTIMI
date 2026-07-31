@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateWorkNarrationsJob;
+use App\Jobs\SynthesizeNarrationAudioJob;
 use App\Models\Work;
 use App\Models\WorkNarration;
 use App\Services\PiperTTSService;
@@ -104,11 +105,17 @@ class WorkController extends Controller
             ->orderBy('emotion_name')
             ->get(['id', 'emotion_name', 'is_approved', 'generated_at', 'title',
                    'intro', 'observation_detail', 'guide_question', 'gesture',
-                   'audio_text', 'safety_note', 'model_used']);
+                   'audio_text', 'safety_note', 'model_used', 'audio_path']);
 
         return response()->json([
             'work_id'    => $work->id,
-            'narrations' => $narrations,
+            'narrations' => $narrations->map(function (WorkNarration $n) {
+                $arr = $n->toArray();
+                // URL pubblico dell'audio, cosi' l'admin lo puo' ascoltare/verificare.
+                $arr['audio_url'] = $n->audio_path ? url('storage/' . $n->audio_path) : null;
+
+                return $arr;
+            }),
             'count'      => $narrations->count(),
             'approved'   => $narrations->where('is_approved', true)->count(),
         ]);
@@ -130,7 +137,34 @@ class WorkController extends Controller
 
         $narration->update($data);
 
+        // Il testo e' cambiato: l'audio TTS va rifatto. Il job cancella il
+        // vecchio file e lo ricrea dal nuovo audio_text (in coda: la sintesi su
+        // CPU e' lenta e bloccherebbe la risposta).
+        SynthesizeNarrationAudioJob::dispatch($narration->id);
+
         return response()->json($narration->fresh());
+    }
+
+    /**
+     * Rigenera l'audio TTS di TUTTE le narrazioni dell'opera (che hanno testo).
+     * Ogni narrazione e' un job a se': il worker le smaltisce una per una.
+     */
+    public function generateWorkTts(Work $work)
+    {
+        $ids = WorkNarration::where('work_id', $work->id)
+            ->whereNotNull('audio_text')
+            ->where('audio_text', '!=', '')
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            SynthesizeNarrationAudioJob::dispatch($id);
+        }
+
+        return response()->json([
+            'message' => 'Generazione audio avviata',
+            'work_id' => $work->id,
+            'count'   => $ids->count(),
+        ]);
     }
 
     public function approveNarration(Work $work, WorkNarration $narration, PiperTTSService $tts)

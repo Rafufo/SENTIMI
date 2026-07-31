@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { Image, CheckCircle, QrCode, Upload, X, Sparkles, RefreshCw, Check, ChevronDown, ChevronUp, Pencil, Save, CheckCheck } from 'lucide-react'
+import { Image, CheckCircle, QrCode, Upload, X, Sparkles, RefreshCw, Check, ChevronDown, ChevronUp, Pencil, Save, CheckCheck, Volume2 } from 'lucide-react'
 import PageHeader from '@/components/admin/PageHeader'
 import DataTable from '@/components/admin/DataTable'
 import Modal from '@/components/admin/Modal'
@@ -49,6 +49,8 @@ export default function WorksPage() {
   const [editForm, setEditForm]           = useState<Partial<NarrationStatus>>({})
   const [savingNarr, setSavingNarr]       = useState(false)
   const [temperature, setTemperature]     = useState(0.4)
+  const [ttsBusy, setTtsBusy]             = useState<number | null>(null)   // opera in generazione TTS
+  const [savedNarr, setSavedNarr]         = useState<number | null>(null)   // narrazione appena salvata (audio in rigenerazione)
 
   const refreshStatus = useCallback(async (workId: number) => {
     setNarrError(null)
@@ -89,6 +91,17 @@ export default function WorksPage() {
     setGenerating(false)
   }
 
+  // Genera/rigenera l'audio TTS di tutta l'opera (dalla riga della tabella).
+  const handleGenerateWorkTts = async (w: Work, e: React.MouseEvent) => {
+    e.stopPropagation()
+    setTtsBusy(w.id)
+    try {
+      await worksApi.generateWorkTts(w.id)
+    } catch { /* ignore */ }
+    // Il worker sintetizza in background: sblocco il pulsante dopo poco.
+    setTimeout(() => setTtsBusy((cur) => (cur === w.id ? null : cur)), 2000)
+  }
+
   const handleApprove = async (narration: NarrationStatus) => {
     if (!narrWork) return
     await worksApi.approveNarration(narrWork.id, narration.id)
@@ -122,6 +135,10 @@ export default function WorksPage() {
       const { data } = await worksApi.updateNarration(narrWork.id, narration.id, editForm)
       setNarrStatus(prev => prev.map(n => n.id === narration.id ? { ...n, ...data } : n))
       setEditingNarr(null)
+      // Il backend ha accodato la rigenerazione dell'audio: segnalalo finche'
+      // il polling non riporta il nuovo file.
+      setSavedNarr(narration.id)
+      setTimeout(() => setSavedNarr((cur) => (cur === narration.id ? null : cur)), 12000)
     } catch { /* ignore */ }
     setSavingNarr(false)
   }
@@ -249,6 +266,14 @@ export default function WorksPage() {
                   title="Narrazioni AI"
                 >
                   <Sparkles size={15} />
+                </button>
+                <button
+                  onClick={(e) => handleGenerateWorkTts(w, e)}
+                  disabled={ttsBusy === w.id}
+                  className="p-1.5 rounded-lg text-sentimi-muted hover:text-sentimi-teal hover:bg-sentimi-teal/10 transition-colors disabled:opacity-40"
+                  title="Genera audio TTS dell'opera"
+                >
+                  <Volume2 size={15} className={ttsBusy === w.id ? 'animate-pulse' : ''} />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); setQrWork(w) }}
@@ -479,6 +504,21 @@ export default function WorksPage() {
                               <div>
                                 <p className="text-[10px] font-sans font-semibold text-sentimi-teal uppercase tracking-wider mb-1">Testo audio</p>
                                 <p className="text-xs text-sentimi-light font-body leading-relaxed">{n.audio_text}</p>
+                              </div>
+                            )}
+                            {/* Audio TTS: ascoltabile e verificabile dall'admin */}
+                            {(n.audio_url || savedNarr === n.id) && (
+                              <div>
+                                <p className="text-[10px] font-sans font-semibold text-sentimi-teal uppercase tracking-wider mb-1">Audio</p>
+                                {n.audio_url && (
+                                  <audio controls preload="none" src={n.audio_url} className="w-full h-8" />
+                                )}
+                                {savedNarr === n.id && (
+                                  <p className="text-[11px] text-sentimi-muted font-body mt-1 flex items-center gap-1">
+                                    <Volume2 size={11} className="animate-pulse" />
+                                    Audio in rigenerazione dal testo salvato…
+                                  </p>
+                                )}
                               </div>
                             )}
                             {n.guide_question && (

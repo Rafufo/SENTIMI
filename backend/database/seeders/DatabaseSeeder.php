@@ -33,12 +33,12 @@ class DatabaseSeeder extends Seeder
 
         // Emozioni base
         $emotions = [
-            ['name' => 'quiete',    'axis' => 'valence', 'color' => '#6B8FA0', 'safe_copy' => 'Emerge un bisogno di quiete e ricomposizione.',           'sort_order' => 1],
-            ['name' => 'meraviglia','axis' => 'arousal', 'color' => '#F5A623', 'safe_copy' => 'Si percepisce un\'apertura verso la meraviglia.',          'sort_order' => 2],
-            ['name' => 'tensione',  'axis' => 'arousal', 'color' => '#C0392B', 'safe_copy' => 'C\'è un\'energia in cerca di direzione.',                  'sort_order' => 3],
-            ['name' => 'apertura',  'axis' => 'valence', 'color' => '#27AE60', 'safe_copy' => 'Si avverte una disponibilità all\'incontro.',               'sort_order' => 4],
-            ['name' => 'malinconia','axis' => 'valence', 'color' => '#8E44AD', 'safe_copy' => 'Affiora una disposizione riflessiva e raccolta.',           'sort_order' => 5],
-            ['name' => 'curiosità', 'axis' => 'arousal', 'color' => '#2980B9', 'safe_copy' => 'C\'è un bisogno narrativo di esplorare e scoprire.',        'sort_order' => 6],
+            ['name' => 'quiete',    'axis' => 'valence', 'color' => '#6B8FA0', 'safe_copy' => 'Ti proponiamo una visita lenta, con soste lunghe e poche parole.',           'sort_order' => 1],
+            ['name' => 'meraviglia','axis' => 'arousal', 'color' => '#F5A623', 'safe_copy' => 'Ti proponiamo una visita che si lascia sorprendere: sguardi larghi, poi i dettagli.',          'sort_order' => 2],
+            ['name' => 'tensione',  'axis' => 'arousal', 'color' => '#C0392B', 'safe_copy' => 'Ti proponiamo una visita con un ritmo chiaro: tappe brevi, una cosa alla volta.',                  'sort_order' => 3],
+            ['name' => 'apertura',  'axis' => 'valence', 'color' => '#27AE60', 'safe_copy' => 'Ti proponiamo una visita aperta, con domande da portare con te.',               'sort_order' => 4],
+            ['name' => 'malinconia','axis' => 'valence', 'color' => '#8E44AD', 'safe_copy' => 'Ti proponiamo una visita raccolta, con il tempo di restare davanti alle opere.',           'sort_order' => 5],
+            ['name' => 'curiosità', 'axis' => 'arousal', 'color' => '#2980B9', 'safe_copy' => 'Ti proponiamo una visita da esplorare, ricca di dettagli da scoprire.',        'sort_order' => 6],
         ];
 
         foreach ($emotions as $e) {

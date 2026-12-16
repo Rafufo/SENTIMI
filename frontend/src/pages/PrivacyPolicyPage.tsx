@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Shield, Bot } from 'lucide-react'
+import { ArrowLeft, Shield } from 'lucide-react'
 import SentimiLogo from '@/components/SentimiLogo'
 import { useGdprStore } from '@/store/gdprStore'
 
@@ -57,35 +57,13 @@ export default function PrivacyPolicyPage() {
             </ul>
           </Section>
 
-          <Section title="4. Elaborazione con Intelligenza Artificiale">
-            <div className="flex items-start gap-2 bg-sentimi-teal/5 border border-sentimi-teal/20 rounded-xl p-3 mb-3">
-              <Bot size={16} className="text-sentimi-teal flex-shrink-0 mt-0.5" />
-              <p className="text-sentimi-deep/80 text-sm">
-                <strong>Informativa ai sensi dell'art. 50 del Regolamento UE sull'Intelligenza Artificiale (EU AI Act)
-                e dell'art. 13 GDPR.</strong>
-              </p>
-            </div>
+          <Section title="4. Contenuti della visita">
             <p className="mb-2">
-              SENTIMI utilizza un sistema di intelligenza artificiale (modello linguistico <em>qwen2.5</em>,
-              eseguito localmente tramite Ollama) per generare:
-            </p>
-            <ul className="list-disc pl-5 mb-2 space-y-1">
-              <li>Narrazioni personalizzate sulle opere d'arte, calibrate sulla tua disposizione emotiva</li>
-              <li>La cartolina poetica finale della visita</li>
-            </ul>
-            <p className="mb-2">
-              <strong>Tutto avviene in locale</strong>: nessun dato viene trasmesso a servizi cloud esterni
-              o a terze parti. Il modello AI risiede sul server del museo.
-            </p>
-            <p className="mb-2">
-              I contenuti generati dall'AI sono di natura <strong>culturale e poetica</strong>.
-              Il sistema non effettua diagnosi psicologiche né valutazioni cliniche.
-              Ogni testo prodotto dall'AI è soggetto a revisione curatoriale prima dell'approvazione.
+              I testi, le domande e le indicazioni che accompagnano la visita sono curati e approvati dal museo.
             </p>
             <p>
-              Puoi negare il consenso all'elaborazione AI in qualsiasi momento tramite
-              le preferenze cookie: in tal caso verranno mostrati testi redazionali predefiniti
-              anziché contenuti generati dall'AI.
+              Le tue risposte servono solo a scegliere il modo della visita e non vengono collegate alla tua
+              identità. SENTIMI non effettua valutazioni psicologiche o cliniche.
             </p>
           </Section>
 

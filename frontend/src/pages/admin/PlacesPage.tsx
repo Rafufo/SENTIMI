@@ -79,7 +79,7 @@ export default function PlacesPage() {
                   onClick={(e) => { e.stopPropagation(); handleGeneratePaths(p) }}
                   disabled={genPaths === p.id}
                   className="p-1.5 rounded-lg text-sentimi-muted hover:text-sentimi-teal hover:bg-sentimi-teal/10 transition-colors disabled:opacity-40"
-                  title="Genera percorsi dalle narrazioni AI approvate"
+                  title="Genera percorsi dalle narrazioni approvate"
                 >
                   <RouteIcon size={15} className={genPaths === p.id ? 'animate-pulse' : ''} />
                 </button>

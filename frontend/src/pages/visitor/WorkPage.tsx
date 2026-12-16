@@ -194,13 +194,13 @@ export default function WorkPage() {
                 </div>
               </div>
             )}
-            {step.instruction && (
+            {(step.instruction || step.work?.title) && (
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-sentimi-sabbia flex items-center justify-center flex-shrink-0">
                   <ArrowRight size={16} className="text-sentimi-deep" />
                 </div>
                 <p className="text-sentimi-deep/80 text-sm leading-relaxed pt-2 font-body">
-                  {step.instruction}
+                  {step.instruction || t('wp.findIn', { title: step.work?.title ?? '' })}
                 </p>
               </div>
             )}
@@ -234,9 +234,6 @@ export default function WorkPage() {
               {t('wp.found')}
               {loading && <span className="w-2 h-2 rounded-full bg-white/50 animate-pulse ml-1" />}
             </button>
-            <p className="text-center text-sentimi-muted text-xs mt-3 font-body">
-              {loading ? t('wp.prepWalk2') : t('wp.press')}
-            </p>
           </div>
         </div>
       )}

@@ -21,9 +21,9 @@ const NAV_ITEMS = [
   { to: '/guide', label: 'Regia guida', icon: Users },
   { to: '/leader', label: 'Visite di gruppo', icon: Users },
   { to: '/admin/users',         label: 'Utenti',             icon: Users },
-  { to: '/admin/ai-sources',    label: 'Fonti AI',           icon: Brain },
-  { to: '/admin/ai-logs',       label: 'Log AI',             icon: ScrollText },
-  { to: '/admin/prompt-testing',label: 'Test Prompt',        icon: FlaskConical },
+  { to: '/admin/ai-sources',    label: 'Fonti curatoriali',   icon: Brain },
+  { to: '/admin/ai-logs',       label: 'Registro testi',     icon: ScrollText },
+  { to: '/admin/prompt-testing',label: 'Prova di scrittura', icon: FlaskConical },
   { to: '/admin/validation',    label: 'Validazione',        icon: ShieldCheck },
   { to: '/admin/analytics',     label: 'Analytics',          icon: BarChart3 },
 ]
@@ -48,7 +48,7 @@ export default function AdminLayout() {
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {NAV_ITEMS.filter(({ to }) => user?.roles.includes('admin')
-            || !['/admin/users', '/guide', '/leader'].includes(to)).map(({ to, label, icon: Icon }) => (
+            || !['/admin/users', '/guide', '/leader', '/admin/prompt-testing'].includes(to)).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

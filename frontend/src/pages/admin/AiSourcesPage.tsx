@@ -53,7 +53,7 @@ export default function AiSourcesPage() {
 
   return (
     <div className="p-6">
-      <PageHeader title="Fonti AI" subtitle="Testi approvati dal curatore usati dal RAG locale" icon={Brain} onAdd={openCreate} addLabel="Nuova fonte" />
+      <PageHeader title="Fonti curatoriali" subtitle="Testi di riferimento approvati dal curatore" icon={Brain} onAdd={openCreate} addLabel="Nuova fonte" />
 
       <DataTable
         data={data}
@@ -73,7 +73,7 @@ export default function AiSourcesPage() {
         onDelete={(s) => remove(s.id)}
       />
 
-      <Modal open={modalOpen} title={editing ? 'Modifica fonte AI' : 'Nuova fonte AI'} onClose={() => setModalOpen(false)} size="lg">
+      <Modal open={modalOpen} title={editing ? 'Modifica fonte' : 'Nuova fonte'} onClose={() => setModalOpen(false)} size="lg">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <FormField label="Luogo" required>
@@ -93,7 +93,7 @@ export default function AiSourcesPage() {
             <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </FormField>
 
-          <FormField label="Contenuto" required hint="Questo testo verrà usato dal RAG come contesto per la generazione AI">
+          <FormField label="Contenuto" required hint="Questo testo sarà usato come riferimento per scrivere le narrazioni">
             <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={8} />
           </FormField>
 

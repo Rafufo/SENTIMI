@@ -51,16 +51,16 @@ export default function PromptTestingPage() {
   const StatusBadge = () => {
     if (!result) return null
     if (result.blocked)     return <span className="flex items-center gap-1.5 text-red-400 text-sm"><AlertTriangle size={14} /> Output bloccato (contenuto clinico)</span>
-    if (result.is_fallback) return <span className="flex items-center gap-1.5 text-sentimi-gold text-sm"><AlertTriangle size={14} /> Fallback statico (Ollama non disponibile)</span>
+    if (result.is_fallback) return <span className="flex items-center gap-1.5 text-sentimi-gold text-sm"><AlertTriangle size={14} /> Servizio di scrittura non disponibile</span>
     if (result.error)       return <span className="flex items-center gap-1.5 text-red-400 text-sm"><AlertTriangle size={14} /> Errore</span>
-    return <span className="flex items-center gap-1.5 text-emerald-400 text-sm"><CheckCircle size={14} /> Risposta OK — modello: {result.model}</span>
+    return <span className="flex items-center gap-1.5 text-emerald-400 text-sm"><CheckCircle size={14} /> Testo pronto</span>
   }
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6 animate-fade-in">
       <PageHeader
-        title="Test Prompt"
-        subtitle="Invia prompt di prova al motore Ollama e verifica la risposta"
+        title="Prova di scrittura"
+        subtitle="Prova una richiesta di scrittura e verifica il testo ottenuto"
         icon={FlaskConical}
       />
 
@@ -95,7 +95,7 @@ export default function PromptTestingPage() {
           className="sentimi-btn-primary flex items-center gap-2 disabled:opacity-50"
         >
           <Send size={16} />
-          {loading ? 'Elaborazione...' : 'Invia a Ollama'}
+          {loading ? 'Elaborazione...' : 'Prova'}
         </button>
       </div>
 

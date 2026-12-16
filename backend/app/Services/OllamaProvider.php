@@ -121,8 +121,8 @@ PROMPT;
     public function generateLiveSummary(array $context, ?int $sessionId = null): array
     {
         $prompt = sprintf(
-            "Sintetizza in modo poetico questa sessione SENTIMI:\n- Emozione dominante del gruppo: %s\n- Partecipanti: %d\n\n"
-            . "Genera un breve testo di restituzione per il gruppo. Rispondi in JSON con i campi: title, intro, audio_text.",
+            "Descrivi come il gruppo ha vissuto questa visita SENTIMI:\n- Modo della visita prevalente: %s\n- Partecipanti: %d\n\n"
+            . "Scrivi un breve testo di restituzione per il gruppo: ritmo, soste, parole finali. Non attribuire stati d\'animo alle persone. Rispondi in JSON con i campi: title, intro, audio_text.",
             $context['dominant_emotion'],
             $context['participant_count']
         );
@@ -263,11 +263,11 @@ PROMPT;
             'es' => 'Abre ligeramente los brazos a los costados, como para acoger lo que ves.',
         ],
         'tensione' => [
-            'it' => 'Porta una mano al petto, senti il battito, poi alza lo sguardo verso l\'opera.',
-            'en' => 'Bring a hand to your chest, feel your heartbeat, then raise your eyes to the artwork.',
-            'fr' => 'Porte une main à ta poitrine, sens ton cœur battre, puis lève les yeux vers l\'œuvre.',
-            'de' => 'Lege eine Hand auf die Brust, spüre deinen Herzschlag, und blicke dann zum Werk auf.',
-            'es' => 'Lleva una mano al pecho, siente tu latido y luego alza la mirada hacia la obra.',
+            'it' => 'Appoggia bene i piedi a terra, fai un respiro, poi alza lo sguardo verso l\'opera.',
+            'en' => 'Plant your feet firmly on the ground, take a breath, then raise your eyes to the artwork.',
+            'fr' => 'Pose bien les pieds au sol, respire, puis lève les yeux vers l\'œuvre.',
+            'de' => 'Stell die Füße fest auf den Boden, atme einmal durch und blicke dann zum Werk auf.',
+            'es' => 'Apoya bien los pies en el suelo, respira y luego alza la mirada hacia la obra.',
         ],
         'apertura' => [
             'it' => 'Allarga le spalle, inspira profondamente e guarda l\'opera con occhi nuovi.',
@@ -293,11 +293,11 @@ PROMPT;
     ];
 
     private const GESTURE_FALLBACK = [
-        'it' => 'Fai un respiro profondo e osserva l\'opera in silenzio.',
-        'en' => 'Take a deep breath and observe the artwork in silence.',
-        'fr' => 'Prends une profonde inspiration et observe l\'œuvre en silence.',
-        'de' => 'Atme tief durch und betrachte das Werk in Stille.',
-        'es' => 'Respira hondo y observa la obra en silencio.',
+        'it' => 'Fai un respiro e lascia che lo sguardo si posi sull\'opera.',
+        'en' => 'Take a breath and let your gaze settle on the artwork.',
+        'fr' => 'Respire et laisse ton regard se poser sur l\'œuvre.',
+        'de' => 'Atme einmal durch und lass deinen Blick auf dem Werk ruhen.',
+        'es' => 'Respira y deja que tu mirada se pose en la obra.',
     ];
 
     private function buildNarrationPrompt(array $context, array $sources): string
@@ -356,7 +356,7 @@ Periodo: {$work['period']}
 
 FRASI ORIGINALI DELLA SCHEDA CURATORIALE ({$total} frasi):
 {$numbered}{$sourceSection}{$visualSection}
-STATO EMOTIVO DEL VISITATORE: {$emotion}
+MODO DELLA VISITA: {$emotion}
 
 COMPITO: Riscrivi ciascuna delle {$total} frasi originali in seconda persona ("tu"), adattando il tono all'emozione "{$emotion}". Produci esattamente {$total} frasi riscritte. Non aggiungere frasi nuove. Non omettere frasi. Ogni frase riscritta deve corrispondere alla frase originale con lo stesso numero.
 
@@ -364,7 +364,7 @@ Con le {$total} frasi riscritte costruisci questo JSON:
 - "title": titolo che riprende "{$work['title']}"
 - "intro": le frasi riscritte in sequenza, in tono poetico ed emotivo, seconda persona
 - "observation_detail": le stesse frasi riscritte con focus su ciò che si vede, usando "osserva", "nota", "guarda"; puoi citare colori o forme dagli elementi visivi reali se presenti
-- "guide_question": una domanda di riflessione basata su ciò che le frasi originali descrivono
+- "guide_question": una domanda su ciò che si vede e su come guardarlo, basata su ciò che le frasi originali descrivono. Non chiedere al visitatore come si sente.
 - "audio_text": "intro" e "observation_detail" uniti in un unico testo fluido per la lettura ad alta voce
 - "safety_note": null
 
@@ -560,11 +560,11 @@ PROMPT;
         return [
             'parsed' => [
                 'title'              => $work['title'] ?? 'Opera',
-                'intro'              => 'Questa opera ti aspettava. Prenditi un momento per osservarla.',
-                'observation_detail' => $work['description'] ?? 'Nota i dettagli più piccoli.',
+                'intro'              => 'Quest\'opera ti aspetta. Prenditi il tempo che ti serve.',
+                'observation_detail' => $work['description'] ?? 'Prenditi il tempo di guardare quest\'opera.',
                 'guide_question'     => 'Cosa ti colpisce per primo?',
-                'gesture'            => 'Porta la mano al cuore e osserva.',
-                'audio_text'         => 'Sei davanti a ' . ($work['title'] ?? 'questa opera') . '. Lascia che ti parli.',
+                'gesture'            => 'Fai un respiro e lascia che lo sguardo si posi sull\'opera.',
+                'audio_text'         => trim('Sei davanti a ' . ($work['title'] ?? 'quest\'opera') . '. ' . ($work['description'] ?? '')),
                 'safety_note'        => null,
             ],
             'is_fallback' => true,
@@ -576,8 +576,8 @@ PROMPT;
         return [
             'parsed' => [
                 'title'     => 'Restituzione del gruppo',
-                'intro'     => 'Il vostro percorso ha rivelato una direzione condivisa.',
-                'audio_text'=> 'Avete attraversato questo spazio insieme, portando ciascuno la propria disposizione.',
+                'intro'     => 'Ecco il modo in cui il gruppo ha vissuto la visita.',
+                'audio_text'=> 'Avete attraversato questo spazio insieme, ognuno con il proprio passo.',
             ],
             'is_fallback' => true,
         ];

@@ -161,7 +161,7 @@ export default function CuratorialValidationPage() {
     <div className="p-6 max-w-4xl mx-auto space-y-6 animate-fade-in">
       <PageHeader
         title="Validazione Curatoriale"
-        subtitle="Approva opere e fonti AI prima della pubblicazione"
+        subtitle="Approva opere e fonti prima della pubblicazione"
         icon={ShieldCheck}
       />
 
@@ -192,7 +192,7 @@ export default function CuratorialValidationPage() {
           }`}
         >
           <Brain size={15} />
-          Fonti AI
+          Fonti curatoriali
           {pendingSources.length > 0 && (
             <span className="bg-sentimi-accent text-white text-xs rounded-full px-1.5 py-0.5 min-w-[18px] text-center">
               {pendingSources.length}
@@ -242,7 +242,7 @@ export default function CuratorialValidationPage() {
           ) : pendingSources.length === 0 ? (
             <div className="sentimi-card text-center py-8 text-sentimi-muted">
               <CheckCircle size={32} className="mx-auto mb-2 text-emerald-400/40" />
-              <p className="text-sm">Nessuna fonte AI in attesa di approvazione.</p>
+              <p className="text-sm">Nessuna fonte in attesa di approvazione.</p>
             </div>
           ) : (
             pendingSources.map((source) => (
@@ -264,7 +264,7 @@ export default function CuratorialValidationPage() {
       )}
 
       <p className="text-xs text-sentimi-muted text-center">
-        Solo le opere validate e le fonti approvate vengono usate dal motore AI per generare le narrazioni.
+        Solo opere e fonti approvate vengono usate per le narrazioni.
       </p>
     </div>
   )

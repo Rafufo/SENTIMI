@@ -18,10 +18,10 @@ export default function PathProposalPage() {
   // Titolo e direzione localizzati dal target_direction ("start→target"),
   // traducendo i nomi delle emozioni. Se il formato non c'e', si usa il titolo grezzo.
   const dirs = (path.target_direction ?? '').split('→').map((x) => x.trim())
-  const fromE = emotionKey(dirs[0]) ? t(emotionKey(dirs[0])) : dirs[0]
-  const toE = emotionKey(dirs[1]) ? t(emotionKey(dirs[1])) : dirs[1]
-  const localTitle = dirs.length === 2 && dirs[0] && dirs[1]
-    ? t('pp.fromTo', { from: fromE, to: toE })
+  const fromK = emotionKey(dirs[0]).replace('em.', '')
+  const toK = emotionKey(dirs[1]).replace('em.', '')
+  const localTitle = dirs.length === 2 && fromK && toK
+    ? `${t('from.' + fromK)} ${t('to.' + toK)}`
     : path.title
 
   // safe_copy localizzato per emozione; se emozione ignota, ripiega sul testo
@@ -29,7 +29,7 @@ export default function PathProposalPage() {
   const scKey = dominantEmotion ? emotionKey(dominantEmotion.name).replace('em.', 'sc.') : ''
   const disposition = scKey
     ? t(scKey)
-    : (dominantEmotion?.safe_copy ?? t('pp.disposition', { name: dominantEmotion?.name ?? '' }))
+    : (dominantEmotion?.safe_copy ?? t('pp.disposition'))
 
   return (
     <div className="min-h-screen bg-sentimi-gradient-warm flex flex-col p-6 gap-6">
@@ -47,8 +47,8 @@ export default function PathProposalPage() {
               {disposition}
             </p>
             <p className="text-sentimi-muted text-sm font-body">
-              {t('pp.propose')}{' '}
-              <strong className="text-sentimi-deep">{placeName}</strong>.
+              {t('pp.summary', { n: path.steps.length, m: path.duration_minutes })}{' '}
+              <strong className="text-sentimi-deep">{placeName}</strong>
             </p>
           </div>
         )}
@@ -62,12 +62,6 @@ export default function PathProposalPage() {
               <span>{path.duration_minutes}'</span>
             </div>
           </div>
-
-          {dirs.length === 2 && dirs[0] && dirs[1] && (
-            <p className="text-sentimi-muted text-sm italic mb-4 font-body">
-              {t('pp.direction')}: {fromE} → {toE}
-            </p>
-          )}
 
           <MapDisplay steps={path.steps} currentIndex={0} />
         </div>

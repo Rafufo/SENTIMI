@@ -68,7 +68,7 @@ class PathSeeder extends Seeder
 
         // Percorso fallback (nessuna emozione specifica → start_emotion_id NULL)
         $fallback = Path::firstOrCreate(
-            ['place_id' => $place->id, 'title' => 'Percorso di esplorazione libera'],
+            ['place_id' => $place->id, 'title' => 'Visita libera'],
             [
                 'start_emotion_id' => null,
                 'target_direction' => 'esplorazione',
@@ -247,23 +247,23 @@ class PathSeeder extends Seeder
                 ['emotion' => 'apertura', 'instruction' => 'Prosegui verso la Sala dell\'Apertura.', 'question' => 'Cosa si apre in te osservando questo spazio?', 'gesture' => 'Allarga le braccia lentamente, poi riportale al corpo.'],
             ],
             'tensione' => [
-                ['emotion' => 'tensione', 'instruction' => 'Recati nella Sala della Tensione. Osserva da lontano.', 'question' => 'Cosa ti turba? Cosa ti attrae?', 'gesture' => 'Rimani immobile per un minuto.'],
+                ['emotion' => 'tensione', 'instruction' => 'Recati nella Sala della Tensione. Osserva da lontano.', 'question' => 'Da lontano, quale punto ti attira per primo?', 'gesture' => 'Rimani immobile per un minuto.'],
                 ['emotion' => 'quiete', 'instruction' => 'Ora spostati nella Sala della Quiete.', 'question' => 'Come si trasforma la tensione a contatto con la quiete?', 'gesture' => 'Chiudi gli occhi per 10 secondi, poi riaprili lentamente.'],
             ],
             'apertura' => [
-                ['emotion' => 'apertura', 'instruction' => 'Parti dalla Sala dell\'Apertura.', 'question' => 'Cosa ti invita a esplorare?', 'gesture' => 'Tocca il bordo dell\'opera con un dito.'],
-                ['emotion' => 'curiosità', 'instruction' => 'Raggiunge la Sala della Curiosità.', 'question' => 'Cosa vorresti sapere di più su questo meccanismo?', 'gesture' => 'Annota mentalmente tre domande che ti vengono.'],
+                ['emotion' => 'apertura', 'instruction' => 'Parti dalla Sala dell\'Apertura.', 'question' => 'Cosa ti invita a esplorare?', 'gesture' => 'Avvicinati quanto basta per vedere il bordo dell\'opera, senza toccarla.'],
+                ['emotion' => 'curiosità', 'instruction' => 'Raggiungi la Sala della Curiosità.', 'question' => 'Cosa vorresti sapere di più su questo meccanismo?', 'gesture' => 'Annota mentalmente tre domande che ti vengono.'],
             ],
             'malinconia' => [
-                ['emotion' => 'malinconia', 'instruction' => 'Vai nella Sala della Malinconia. Siediti se puoi.', 'question' => 'Questa opera ricorda qualcosa della tua storia?', 'gesture' => 'Posa una mano sul cuore per un momento.'],
-                ['emotion' => 'quiete', 'instruction' => 'Spostati nella Sala della Quiete.', 'question' => 'Dove trovi sollievo in questo spazio?', 'gesture' => 'Respira lentamente: 4 secondi in, 6 secondi fuori.'],
+                ['emotion' => 'malinconia', 'instruction' => 'Vai nella Sala della Malinconia. Siediti se puoi.', 'question' => 'Quale dettaglio di quest\'opera ti trattiene più a lungo?', 'gesture' => 'Posa una mano sul cuore per un momento.'],
+                ['emotion' => 'quiete', 'instruction' => 'Spostati nella Sala della Quiete.', 'question' => 'Dove si posa lo sguardo quando smetti di cercare?', 'gesture' => 'Respira lentamente: 4 secondi in, 6 secondi fuori.'],
             ],
             'curiosità' => [
                 ['emotion' => 'curiosità', 'instruction' => 'Inizia dalla Sala della Curiosità.', 'question' => 'Qual è il primo mistero che percepisci?', 'gesture' => 'Gira intorno all\'installazione due volte.'],
                 ['emotion' => 'meraviglia', 'instruction' => 'Entra nella Sala della Meraviglia.', 'question' => 'Cosa ti stupisce ancora di più rispetto alla sala precedente?', 'gesture' => 'Fermati e lascia che i riflessi ti avvolgano per un minuto.'],
             ],
             'fallback' => [
-                ['emotion' => 'quiete', 'instruction' => 'Sei libero di scegliere da dove iniziare. Segui l\'istinto.', 'question' => 'Cosa ti attira in questo spazio?', 'gesture' => 'Cammina lentamente senza meta per due minuti.'],
+                ['emotion' => 'quiete', 'instruction' => 'Puoi iniziare da dove preferisci. Segui l\'istinto.', 'question' => 'Cosa ti attira in questo spazio?', 'gesture' => 'Cammina lentamente senza meta per due minuti.'],
                 ['emotion' => 'apertura', 'instruction' => 'Continua il tuo percorso personale.', 'question' => 'Cosa hai scoperto di inaspettato?', 'gesture' => 'Fermati davanti all\'opera che ti colpisce di più.'],
             ],
         ];

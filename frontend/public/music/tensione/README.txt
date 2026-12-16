@@ -1,8 +1,11 @@
-PLAYLIST: Tensione e Mistero  (usata anche per "curiosità")
-Posiziona qui i file MP3 con questi nomi:
+PLAYLIST TENSIONE — ritmo chiaro, pulsazione stabile
 
-1. zimmer_cornfield.mp3              → Hans Zimmer – Cornfield Chase
-2. massive_attack_exchange.mp3       → Massive Attack – Exchange
-3. jon_hopkins_campfire.mp3          → Jon Hopkins – Campfire
-4. santaolalla_tlou.mp3              → Gustavo Santaolalla – The Last of Us (Main Theme)
-5. yorke_suspirium.mp3               → Thom Yorke – Suspirium
+Registrazioni di Kimiko Ishizaka in pubblico dominio (CC0 / Public Domain Mark).
+Fonti: archive.org/details/The_Open_Goldberg_Variations-11823
+       archive.org/details/bach-well-tempered-clavier-book-1
+
+File in questa cartella:
+1. wtc1_preludio02_do_minore.mp3                 → J.S. Bach – Clavicembalo ben temperato I, Preludio 2 in do minore
+2. wtc1_fuga02_do_minore.mp3                     → J.S. Bach – Clavicembalo ben temperato I, Fuga 2 in do minore
+3. wtc1_preludio06_re_minore.mp3                 → J.S. Bach – Clavicembalo ben temperato I, Preludio 6 in re minore
+4. goldberg_var04.mp3                            → J.S. Bach – Variazioni Goldberg, Variazione 4

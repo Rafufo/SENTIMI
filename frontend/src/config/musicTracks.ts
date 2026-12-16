@@ -1,63 +1,57 @@
 import type { Track } from '@/components/MusicPlayer'
 
-// ── Playlist per emozione ──────────────────────────────────────────────────
-// I file MP3 vanno messi in: frontend/public/music/{cartella}/
-// Vedi README.txt in ogni cartella per i nomi esatti dei file.
+// ── Playlist per modo di visita ───────────────────────────────────────────
+// Registrazioni di Kimiko Ishizaka in pubblico dominio:
+//   - The Open Goldberg Variations (CC0) — archive.org/details/The_Open_Goldberg_Variations-11823
+//   - The Open Well-Tempered Clavier, Libro I (pubblico dominio) — archive.org/details/bach-well-tempered-clavier-book-1
+// Nessun diritto d'autore né connesso: si possono ospitare e diffondere liberamente.
+// I file MP3 stanno in frontend/public/music/{cartella}/ (vedi README.txt).
+
+const ARTIST = 'J.S. Bach · Kimiko Ishizaka'
 
 export const MUSIC_BY_EMOTION: Record<string, Track[]> = {
-
-  // 1. Stupore e Meraviglia
-  meraviglia: [
-    { title: 'Svefn-g-englar',             artist: 'Sigur Rós',           file: 'meraviglia/sigur_ros_svefn_g_englar.mp3' },
-    { title: 'The New Four Seasons – Spring 1', artist: 'Max Richter',    file: 'meraviglia/max_richter_spring1.mp3' },
-    { title: 'Splodger',                   artist: 'M83',                  file: 'meraviglia/m83_splodger.mp3' },
-    { title: 'Experience',                 artist: 'Ludovico Einaudi',     file: 'meraviglia/einaudi_experience.mp3' },
-    { title: 'Conquest of Paradise',       artist: 'Vangelis',             file: 'meraviglia/vangelis_conquest.mp3' },
-  ],
-
-  // 2. Introspezione e Silenzio → quiete
+  // quiete: visita lenta, soste lunghe
   quiete: [
-    { title: 'Music for Airports (1/1)',   artist: 'Brian Eno',            file: 'quiete/brian_eno_airports.mp3' },
-    { title: 'Merry Christmas Mr. Lawrence', artist: 'Ryuichi Sakamoto',  file: 'quiete/sakamoto_merry_christmas.mp3' },
-    { title: 'Porcelain',                  artist: 'Moby',                 file: 'quiete/moby_porcelain.mp3' },
-    { title: 'Alone in Kyoto',             artist: 'Air',                  file: 'quiete/air_alone_in_kyoto.mp3' },
-    { title: 'Avril 14th',                 artist: 'Aphex Twin',           file: 'quiete/aphex_twin_avril.mp3' },
+    { title: 'Variazioni Goldberg, Aria', artist: ARTIST, file: 'quiete/goldberg_aria.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 13', artist: ARTIST, file: 'quiete/goldberg_var13.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 1 in do maggiore', artist: ARTIST, file: 'quiete/wtc1_preludio01_do_maggiore.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 9 in mi maggiore', artist: ARTIST, file: 'quiete/wtc1_preludio09_mi_maggiore.mp3' },
   ],
-
-  // 3. Tensione e Mistero → tensione
+  // meraviglia: sguardi larghi, poi i dettagli
+  meraviglia: [
+    { title: 'Variazioni Goldberg, Variazione 16 (Ouverture)', artist: ARTIST, file: 'meraviglia/goldberg_var16_ouverture.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 14', artist: ARTIST, file: 'meraviglia/goldberg_var14.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 29', artist: ARTIST, file: 'meraviglia/goldberg_var29.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 3 in do diesis maggiore', artist: ARTIST, file: 'meraviglia/wtc1_preludio03_do_diesis_maggiore.mp3' },
+  ],
+  // tensione: ritmo chiaro, pulsazione stabile
   tensione: [
-    { title: 'Cornfield Chase',            artist: 'Hans Zimmer',          file: 'tensione/zimmer_cornfield.mp3' },
-    { title: 'Exchange',                   artist: 'Massive Attack',       file: 'tensione/massive_attack_exchange.mp3' },
-    { title: 'Campfire',                   artist: 'Jon Hopkins',          file: 'tensione/jon_hopkins_campfire.mp3' },
-    { title: 'The Last of Us (Main Theme)',artist: 'Gustavo Santaolalla',  file: 'tensione/santaolalla_tlou.mp3' },
-    { title: 'Suspirium',                  artist: 'Thom Yorke',           file: 'tensione/yorke_suspirium.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 2 in do minore', artist: ARTIST, file: 'tensione/wtc1_preludio02_do_minore.mp3' },
+    { title: 'Clavicembalo ben temperato I, Fuga 2 in do minore', artist: ARTIST, file: 'tensione/wtc1_fuga02_do_minore.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 6 in re minore', artist: ARTIST, file: 'tensione/wtc1_preludio06_re_minore.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 4', artist: ARTIST, file: 'tensione/goldberg_var04.mp3' },
   ],
-
-  // 4. Catarsi e Congedo / Energia Positiva → apertura
+  // apertura: leggera, in avanti
   apertura: [
-    { title: 'Window',                     artist: 'The Album Leaf',       file: 'apertura/album_leaf_window.mp3' },
-    { title: 'Postcards from Far Away',    artist: 'Coldplay',             file: 'apertura/coldplay_postcards.mp3' },
-    { title: '29 #Strafford APTS',         artist: 'Bon Iver',             file: 'apertura/bon_iver_strafford.mp3' },
-    { title: 'Awake',                      artist: 'Tycho',                file: 'apertura/tycho_awake.mp3' },
-    { title: "La Valse d'Amélie",          artist: 'Yann Tiersen',         file: 'apertura/tiersen_amelie.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 1', artist: ARTIST, file: 'apertura/goldberg_var01.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 7', artist: ARTIST, file: 'apertura/goldberg_var07.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 21 in si bemolle maggiore', artist: ARTIST, file: 'apertura/wtc1_preludio21_si_bemolle_maggiore.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 30 (Quodlibet)', artist: ARTIST, file: 'apertura/goldberg_var30_quodlibet.mp3' },
   ],
-
-  // Malinconia → stessa vibe di quiete (Introspezione e Silenzio)
+  // malinconia: raccolta, il tempo di restare
   malinconia: [
-    { title: 'Music for Airports (1/1)',   artist: 'Brian Eno',            file: 'malinconia/brian_eno_airports.mp3' },
-    { title: 'Merry Christmas Mr. Lawrence', artist: 'Ryuichi Sakamoto',  file: 'malinconia/sakamoto_merry_christmas.mp3' },
-    { title: 'Porcelain',                  artist: 'Moby',                 file: 'malinconia/moby_porcelain.mp3' },
-    { title: 'Alone in Kyoto',             artist: 'Air',                  file: 'malinconia/air_alone_in_kyoto.mp3' },
-    { title: 'Avril 14th',                 artist: 'Aphex Twin',           file: 'malinconia/aphex_twin_avril.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 25', artist: ARTIST, file: 'malinconia/goldberg_var25.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 15', artist: ARTIST, file: 'malinconia/goldberg_var15.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 21', artist: ARTIST, file: 'malinconia/goldberg_var21.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 8 in mi bemolle minore', artist: ARTIST, file: 'malinconia/wtc1_preludio08_mi_bemolle_minore.mp3' },
+    { title: 'Clavicembalo ben temperato I, Preludio 22 in si bemolle minore', artist: ARTIST, file: 'malinconia/wtc1_preludio22_si_bemolle_minore.mp3' },
   ],
-
-  // Curiosità → stessa vibe di tensione (Tensione e Mistero)
-  curiosità: [
-    { title: 'Cornfield Chase',            artist: 'Hans Zimmer',          file: 'curiosita/zimmer_cornfield.mp3' },
-    { title: 'Exchange',                   artist: 'Massive Attack',       file: 'curiosita/massive_attack_exchange.mp3' },
-    { title: 'Campfire',                   artist: 'Jon Hopkins',          file: 'curiosita/jon_hopkins_campfire.mp3' },
-    { title: 'The Last of Us (Main Theme)',artist: 'Gustavo Santaolalla',  file: 'curiosita/santaolalla_tlou.mp3' },
-    { title: 'Suspirium',                  artist: 'Thom Yorke',           file: 'curiosita/yorke_suspirium.mp3' },
+  // curiosita: voci che dialogano, dettagli da seguire
+  curiosita: [
+    { title: 'Variazioni Goldberg, Variazione 10 (Fughetta)', artist: ARTIST, file: 'curiosita/goldberg_var10_fughetta.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 3 (Canone)', artist: ARTIST, file: 'curiosita/goldberg_var03_canone.mp3' },
+    { title: 'Clavicembalo ben temperato I, Fuga 1 in do maggiore', artist: ARTIST, file: 'curiosita/wtc1_fuga01_do_maggiore.mp3' },
+    { title: 'Variazioni Goldberg, Variazione 5', artist: ARTIST, file: 'curiosita/goldberg_var05.mp3' },
   ],
 }
 

@@ -1,7 +1,6 @@
 import type { AiNarration } from '@/types'
-import { Hand, HelpCircle, Sparkles, Bot } from 'lucide-react'
+import { Hand, HelpCircle } from 'lucide-react'
 import clsx from 'clsx'
-import { useT } from '@/i18n'
 
 interface Props {
   narration: AiNarration
@@ -9,23 +8,9 @@ interface Props {
   className?: string
 }
 
-export default function NarrationCard({ narration, isFallback, className }: Props) {
-  const t = useT()
+export default function NarrationCard({ narration, className }: Props) {
   return (
     <div className={clsx('space-y-4', className)}>
-      {/* Indicatore AI — disclosure avvenuta nel banner GDPR (EU AI Act art. 50) */}
-      {isFallback ? (
-        <div className="text-xs text-sentimi-muted bg-sentimi-sabbia/50 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
-          <Sparkles size={12} />
-          <span>{t('wp.aiUnavailable')}</span>
-        </div>
-      ) : (
-        <div className="inline-flex items-center gap-1 text-sentimi-teal/50" title="Testo generato da intelligenza artificiale (EU AI Act art. 50)">
-          <Bot size={11} />
-          <span className="text-[10px] font-body">AI</span>
-        </div>
-      )}
-
       {narration.title && (
         <h2 className="font-sans font-bold text-2xl text-sentimi-deep">{narration.title}</h2>
       )}

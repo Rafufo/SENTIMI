@@ -167,8 +167,8 @@ class GeneratePlacePathsJob implements ShouldQueue
                 $emotion = $phaseEmotion($i, $start, $target);
                 $room = $work->room?->name;
                 $instruction = $room
-                    ? "Nella {$room}, fermati davanti a «{$work->title}»."
-                    : "Fermati davanti a «{$work->title}».";
+                    ? "{$room}: cerca «{$work->title}»."
+                    : "Cerca «{$work->title}» nella sala.";
 
                 PathStep::create([
                     'path_id'     => $path->id,

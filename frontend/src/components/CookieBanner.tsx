@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Shield, ChevronDown, ChevronUp, Check, X, Bot } from 'lucide-react'
+import { Shield, ChevronDown, ChevronUp, Check, X } from 'lucide-react'
 import { useGdprStore } from '@/store/gdprStore'
 import clsx from 'clsx'
 
@@ -7,12 +7,11 @@ export default function CookieBanner() {
   const { decided, acceptAll, rejectOptional, setConsents } = useGdprStore()
   const [expanded, setExpanded] = useState(false)
   const [localAnalytics, setLocalAnalytics] = useState(false)
-  const [localAi, setLocalAi] = useState(false)
 
   if (decided) return null
 
   const saveCustom = () =>
-    setConsents({ analytics: localAnalytics, ai_processing: localAi })
+    setConsents({ analytics: localAnalytics, ai_processing: false })
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-[9998] p-4">
@@ -24,11 +23,11 @@ export default function CookieBanner() {
           </div>
           <div>
             <p className="font-sans font-semibold text-sentimi-deep text-sm">
-              Privacy, Cookie e Intelligenza Artificiale
+              Privacy e cookie
             </p>
             <p className="text-sentimi-muted text-xs leading-relaxed font-body mt-0.5">
-              SENTIMI usa dati anonimi e, con il tuo consenso, genera narrazioni tramite AI locale.
-              Nessun dato personale viene condiviso con terze parti.{' '}
+              SENTIMI non ti chiede nome né contatti: la tua visita resta anonima.
+              Nessun dato viene condiviso con terze parti.{' '}
               <a
                 href="/privacy"
                 target="_blank"
@@ -61,25 +60,6 @@ export default function CookieBanner() {
                 <p className="text-xs text-sentimi-muted font-body">Conteggi aggregati: emozioni, durata visita</p>
               </div>
               <Toggle value={localAnalytics} onChange={setLocalAnalytics} />
-            </div>
-
-            {/* AI processing */}
-            <div className="py-1.5 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <Bot size={12} className="text-sentimi-teal" />
-                  <p className="text-xs font-sans font-semibold text-sentimi-deep">
-                    Contenuti generati da Intelligenza Artificiale
-                  </p>
-                </div>
-                <Toggle value={localAi} onChange={setLocalAi} />
-              </div>
-              <p className="text-xs text-sentimi-muted font-body leading-relaxed pl-4">
-                Consenso ai sensi dell'<strong>art. 50 EU AI Act</strong> e art. 13 GDPR.
-                Un modello AI locale genera narrazioni poetiche personalizzate e la cartolina finale.
-                Senza consenso vengono mostrati testi predefiniti.
-                <strong> Nessun dato viene inviato a servizi esterni.</strong>
-              </p>
             </div>
           </div>
         )}

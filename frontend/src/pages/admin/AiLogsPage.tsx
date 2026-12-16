@@ -174,8 +174,8 @@ export default function AiLogsPage() {
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6 animate-fade-in">
       <PageHeader
-        title="Log AI"
-        subtitle="Monitoraggio e validazione degli output generati da Ollama"
+        title="Registro testi"
+        subtitle="Testi proposti in attesa di revisione"
         icon={Brain}
       />
 
@@ -204,7 +204,7 @@ export default function AiLogsPage() {
       />
 
       <p className="text-xs text-sentimi-muted text-center">
-        I log AI vengono generati automaticamente dal motore narrativo. Approvare un log lo rende disponibile come riferimento per la validazione curatoriale.
+        Qui trovi i testi proposti per le narrazioni. Approvare un testo lo rende disponibile come riferimento per la validazione curatoriale.
       </p>
     </div>
   )

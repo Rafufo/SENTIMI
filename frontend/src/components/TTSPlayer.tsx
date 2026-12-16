@@ -113,7 +113,7 @@ export default function TTSPlayer({ text, audioUrl, lang = 'it-IT', className }:
             ? 'bg-sentimi-teal text-white shadow-lg shadow-sentimi-teal/20 scale-105'
             : 'bg-sentimi-sabbia text-sentimi-deep hover:bg-sentimi-teal hover:text-white',
         )}
-        aria-label={state === 'playing' ? 'Pausa lettura' : 'Ascolta la narrazione'}
+        aria-label={state === 'playing' ? 'Pausa' : 'Ascolta'}
       >
         {state === 'playing' ? <Pause size={18} /> : <Play size={18} className="ml-0.5" />}
       </button>
@@ -137,7 +137,7 @@ export default function TTSPlayer({ text, audioUrl, lang = 'it-IT', className }:
         ) : (
           <div className="flex items-center gap-2 text-sentimi-muted text-sm font-body">
             <Volume2 size={14} />
-            <span>{state === 'paused' ? 'In pausa' : 'Ascolta la narrazione'}</span>
+            <span>{state === 'paused' ? 'In pausa' : 'Ascolta'}</span>
           </div>
         )}
       </div>

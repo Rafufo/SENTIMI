@@ -1,8 +1,11 @@
-PLAYLIST: Introspezione e Silenzio  (usata anche per "malinconia")
-Posiziona qui i file MP3 con questi nomi:
+PLAYLIST QUIETE — visita lenta, soste lunghe
 
-1. brian_eno_airports.mp3            → Brian Eno – Music for Airports (1/1)
-2. sakamoto_merry_christmas.mp3      → Ryuichi Sakamoto – Merry Christmas Mr. Lawrence (Piano)
-3. moby_porcelain.mp3                → Moby – Porcelain (Instrumental)
-4. air_alone_in_kyoto.mp3            → Air – Alone in Kyoto
-5. aphex_twin_avril.mp3              → Aphex Twin – Avril 14th
+Registrazioni di Kimiko Ishizaka in pubblico dominio (CC0 / Public Domain Mark).
+Fonti: archive.org/details/The_Open_Goldberg_Variations-11823
+       archive.org/details/bach-well-tempered-clavier-book-1
+
+File in questa cartella:
+1. goldberg_aria.mp3                             → J.S. Bach – Variazioni Goldberg, Aria
+2. goldberg_var13.mp3                            → J.S. Bach – Variazioni Goldberg, Variazione 13
+3. wtc1_preludio01_do_maggiore.mp3               → J.S. Bach – Clavicembalo ben temperato I, Preludio 1 in do maggiore
+4. wtc1_preludio09_mi_maggiore.mp3               → J.S. Bach – Clavicembalo ben temperato I, Preludio 9 in mi maggiore

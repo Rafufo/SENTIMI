@@ -101,11 +101,11 @@ export default function AdminDashboardPage() {
           </div>
 
           <div>
-            <SectionTitle>AI</SectionTitle>
+            <SectionTitle>Testi</SectionTitle>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <StatCard icon={Brain}         label="Log AI totali"   value={stats.ai.logs_total}   color="gold" />
-              <StatCard icon={CheckCircle}   label="Log in attesa"   value={stats.ai.logs_pending} sub="da approvare" color="accent" />
-              <StatCard icon={AlertTriangle} label="Log segnalati"   value={stats.ai.logs_flagged} sub="contenuto clinico" color="red" />
+              <StatCard icon={Brain}         label="Testi proposti"   value={stats.ai.logs_total}   color="gold" />
+              <StatCard icon={CheckCircle}   label="Da rivedere"   value={stats.ai.logs_pending} sub="in attesa di approvazione" color="accent" />
+              <StatCard icon={AlertTriangle} label="Segnalati"   value={stats.ai.logs_flagged} sub="linguaggio da rivedere" color="red" />
             </div>
           </div>
         </>

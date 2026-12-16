@@ -268,7 +268,7 @@ export default function WorksPage() {
                 <button
                   onClick={(e) => { e.stopPropagation(); openNarrations(w) }}
                   className="p-1.5 rounded-lg text-sentimi-muted hover:text-sentimi-teal hover:bg-sentimi-teal/10 transition-colors"
-                  title="Narrazioni AI"
+                  title="Narrazioni"
                 >
                   <Sparkles size={15} />
                 </button>
@@ -299,13 +299,13 @@ export default function WorksPage() {
       {/* Modal Narrazioni AI */}
       <Modal
         open={!!narrWork}
-        title={`Narrazioni AI — ${narrWork?.title ?? ''}`}
+        title={`Narrazioni — ${narrWork?.title ?? ''}`}
         onClose={() => setNarrWork(null)}
         size="lg"
       >
         <div className="space-y-4">
           <p className="text-sentimi-muted text-sm font-body">
-            Genera le narrazioni per ogni stato emotivo. Vengono salvate e servite ai visitatori senza chiamare Ollama in tempo reale.
+            Prepara le narrazioni per ogni modo di visita. Il visitatore vede solo quelle che hai approvato.
           </p>
 
           {/* Temperatura */}
@@ -313,7 +313,7 @@ export default function WorksPage() {
             <div className="flex flex-col flex-1 gap-1">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] font-sans font-semibold text-sentimi-teal uppercase tracking-wider">
-                  Temperatura AI
+                  Libertà di riscrittura (bassa = fedele alla scheda)
                 </span>
                 <span className="text-xs font-mono text-sentimi-light w-8 text-right">{temperature.toFixed(1)}</span>
               </div>
@@ -338,7 +338,7 @@ export default function WorksPage() {
               className="sentimi-btn-primary flex items-center gap-2 text-sm disabled:opacity-40"
             >
               <Sparkles size={14} />
-              {generating ? 'Generazione in coda…' : 'Genera mancanti'}
+              {generating ? 'In preparazione…' : 'Prepara mancanti'}
             </button>
             <button
               onClick={() => handleGenerate(true)}
@@ -346,7 +346,7 @@ export default function WorksPage() {
               className="sentimi-btn-secondary flex items-center gap-2 text-sm disabled:opacity-40"
             >
               <RefreshCw size={14} />
-              Rigenera tutte
+              Riscrivi tutte
             </button>
             <button
               onClick={() => narrWork && refreshStatus(narrWork.id)}

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  * Per ogni coppia partenza->arrivo (PAIRS) crea un percorso con TUTTE le opere
  * attive del luogo: la prima meta' delle tappe usa la narrazione dell'emozione
  * di partenza, la seconda meta' quella di arrivo. Le narrazioni mancanti per la
- * coppia (opera, emozione) vengono generate dall'IA e auto-approvate.
+ * coppia (opera, emozione) vengono generate dall'IA e salvate come bozze.
  *
  * Gira in background: la generazione Ollama e' lenta (decine di secondi per
  * narrazione) e questo job puo' produrne parecchie la prima volta.
@@ -74,7 +74,7 @@ class GeneratePlacePathsJob implements ShouldQueue
             return $i < $half ? $start : $target;
         };
 
-        // 1) Assicura una narrazione APPROVATA per ogni (opera, emozione) che servira'.
+        // Prepara le bozze mancanti per ogni (opera, emozione).
         $needed = []; // work_id => [emotion => true]
         foreach (self::PAIRS as $start => $target) {
             foreach ($works as $i => $work) {
@@ -89,15 +89,10 @@ class GeneratePlacePathsJob implements ShouldQueue
                     ->where('emotion_name', $emotion)
                     ->where('language', 'it')->first();
 
-                if ($narr && $narr->is_approved) {
-                    continue;
-                }
-                if ($narr && ! $narr->is_approved) {
-                    $narr->update(['is_approved' => true]);
+                if ($narr) {
                     continue;
                 }
 
-                // Manca del tutto: genero con l'IA e auto-approvo.
                 if ($visual === null) {
                     $visual = $this->analyze($ai, $work);
                 }
@@ -108,7 +103,7 @@ class GeneratePlacePathsJob implements ShouldQueue
                     'emotion' => $emotion,
                 ]);
                 $parsed = $result['parsed'] ?? null;
-                if (! $parsed) {
+                if (! $parsed || ($result['is_fallback'] ?? false)) {
                     Log::warning("GeneratePlacePathsJob: niente narrazione per {$work->title}/{$emotion}");
                     continue;
                 }
@@ -136,7 +131,7 @@ class GeneratePlacePathsJob implements ShouldQueue
                         'audio_text'         => $audioText,
                         'safety_note'        => $this->flat($parsed['safety_note'] ?? null),
                         'audio_path'         => $audioPath,
-                        'is_approved'        => true, // auto-approvazione richiesta
+                        'is_approved'        => false,
                         'model_used'         => $result['model'] ?? config('services.ollama.model'),
                         'generated_at'       => now(),
                     ]
@@ -144,22 +139,14 @@ class GeneratePlacePathsJob implements ShouldQueue
             }
         }
 
-        // 2) Rimuovo i vecchi percorsi auto (nomenclatura precedente sbagliata).
-        Path::where('place_id', $place->id)
-            ->where('title', 'like', 'Percorso emozionale%')
-            ->get()->each(function (Path $p) {
-                $p->steps()->delete();
-                $p->delete();
-            });
-
-        // 3) Costruisco un percorso per ogni coppia, con tutte le tappe.
+        // Conserva i percorsi già curati o in uso.
         foreach (self::PAIRS as $start => $target) {
             if (! $emotionIds->has($start)) {
                 continue;
             }
             $title = 'Da ' . $start . ' a ' . $target;
 
-            $path = Path::updateOrCreate(
+            $path = Path::firstOrCreate(
                 ['place_id' => $place->id, 'title' => $title],
                 [
                     'start_emotion_id' => $emotionIds[$start] ?? null,
@@ -172,16 +159,12 @@ class GeneratePlacePathsJob implements ShouldQueue
                 ]
             );
 
-            $path->steps()->delete();
+            if (!$path->wasRecentlyCreated) {
+                continue;
+            }
 
             foreach ($works as $i => $work) {
                 $emotion = $phaseEmotion($i, $start, $target);
-                $narr = WorkNarration::where('work_id', $work->id)
-                    ->where('emotion_name', $emotion)
-                    ->where('language', 'it')
-                    ->where('is_approved', true)
-                    ->first();
-
                 $room = $work->room?->name;
                 $instruction = $room
                     ? "Nella {$room}, fermati davanti a «{$work->title}»."
@@ -193,8 +176,6 @@ class GeneratePlacePathsJob implements ShouldQueue
                     'order_index' => $i,
                     'emotion_name' => $emotion,
                     'instruction' => $instruction,
-                    'question'    => $narr?->guide_question,
-                    'gesture'     => $narr?->gesture,
                 ]);
             }
         }

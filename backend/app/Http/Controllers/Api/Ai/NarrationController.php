@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\Ai;
 
 use App\Http\Controllers\Controller;
-use App\Models\Work;
+use App\Models\LiveSession;
 use App\Models\WorkNarration;
 use App\Services\OllamaProvider;
 use Illuminate\Http\Request;
@@ -14,78 +14,58 @@ class NarrationController extends Controller
 
     public function generateNarration(Request $request)
     {
-        $request->validate([
-            'work_id'      => 'required|exists:works,id',
-            'emotion'      => 'nullable|string',
-            'language'     => 'sometimes|string|max:5',
-            'session_id'   => 'nullable|integer',
-            'session_type' => 'nullable|in:solo,live',
+        $data = $request->validate([
+            'work_id' => 'required|integer',
+            'emotion' => 'nullable|string|max:80',
+            'language' => 'sometimes|in:it,en,fr,de,es',
         ]);
+        $narration = WorkNarration::published()
+            ->where('work_id', $data['work_id'])
+            ->where('language', $data['language'] ?? 'it')
+            ->where('emotion_name', $data['emotion'] ?? 'apertura')
+            ->whereHas('work', fn ($query) => $query->where('is_active', true)->where('is_validated', true))
+            ->firstOrFail();
 
-        $work = Work::with(['details', 'room'])->findOrFail($request->work_id);
-
-        // Cerca narrazione pre-generata e approvata per questa emozione
-        $language = $request->language ?? 'it';
-        $emotion = $request->emotion;
-        if ($emotion) {
-            $prebuilt = WorkNarration::where('work_id', $work->id)
-                ->where('emotion_name', $emotion)
-                ->where('language', $language)
-                ->where('is_approved', true)
-                ->first();
-
-            if ($prebuilt) {
-                return response()->json([
-                    'output'      => null,
-                    'parsed'      => $prebuilt->toNarrationArray(),
-                    'is_fallback' => false,
-                    'source'      => 'prebuilt',
-                ]);
-            }
-        }
-
-        // Fallback: generazione live con Ollama
-        $context = [
-            'work'     => $work->toArray(),
-            'emotion'  => $emotion,
-            'language' => $request->language ?? 'it',
-        ];
-
-        $result = $this->ai->generateNarration($context, $request->session_id, $request->session_type ?? 'solo');
-
-        return response()->json($result);
+        return response()->json([
+            'output' => null, 'parsed' => $narration->toNarrationArray(),
+            'is_fallback' => false, 'source' => 'prebuilt',
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function generateLiveSummary(Request $request)
     {
-        $request->validate([
-            'session_id'       => 'required|exists:live_sessions,id',
-            'dominant_emotion' => 'required|string',
-            'participant_count'=> 'required|integer',
+        $data = $request->validate(['session_id' => 'required|integer']);
+        $session = LiveSession::findOrFail($data['session_id']);
+        $this->authorize('view', $session);
+        abort_unless($session->status === 'closed', 422, 'La visita è ancora aperta.');
+        return response()->json([
+            'parsed' => [
+                'title' => 'Visita conclusa',
+                'intro' => $session->title,
+                'audio_text' => '',
+            ],
         ]);
-
-        $context = [
-            'dominant_emotion'  => $request->dominant_emotion,
-            'participant_count' => $request->participant_count,
-        ];
-
-        $result = $this->ai->generateLiveSummary($context, $request->session_id);
-
-        return response()->json($result);
     }
 
     public function generateFinalCard(Request $request)
     {
-        $request->validate([
-            'final_word'  => 'required|string|max:100',
-            'emotion'     => 'nullable|string',
-            'place_name'  => 'required|string',
-            'language'    => 'sometimes|string|max:5',
+        $data = $request->validate([
+            'final_word' => 'required|string|max:100',
+            'place_name' => 'required|string|max:255',
+            'language' => 'sometimes|in:it,en,fr,de,es',
         ]);
-
-        $result = $this->ai->generateFinalCard($request->all());
-
-        return response()->json($result);
+        $templates = [
+            'it' => ['La tua cartolina', 'Una parola da portare con te: %s.'],
+            'en' => ['Your postcard', 'One word to take with you: %s.'],
+            'fr' => ['Ta carte', 'Un mot à emporter avec toi : %s.'],
+            'de' => ['Deine Postkarte', 'Ein Wort zum Mitnehmen: %s.'],
+            'es' => ['Tu postal', 'Una palabra para llevar contigo: %s.'],
+        ];
+        [$title, $intro] = $templates[$data['language'] ?? 'it'];
+        return response()->json([
+            'parsed' => ['title' => $title, 'intro' => sprintf($intro, $data['final_word']), 'audio_text' => ''],
+            'is_fallback' => false,
+        ]);
     }
 
     public function testPrompt(Request $request)

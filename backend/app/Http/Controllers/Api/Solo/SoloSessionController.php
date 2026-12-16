@@ -3,23 +3,23 @@
 namespace App\Http\Controllers\Api\Solo;
 
 use App\Http\Controllers\Controller;
-use App\Models\Emotion;
 use App\Models\Path;
 use App\Models\Place;
 use App\Models\SoloSession;
 use App\Services\EmotionResolver;
+use App\Services\PublishedNarrations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class SoloSessionController extends Controller
 {
-    public function __construct(private EmotionResolver $emotionResolver) {}
+    public function __construct(private EmotionResolver $emotionResolver, private PublishedNarrations $narrations) {}
 
     public function start(Request $request)
     {
         $request->validate([
             'place_id'         => 'required|exists:places,id',
-            'language'         => 'sometimes|string|max:5',
+            'language'         => 'sometimes|in:it,en,fr,de,es',
             'duration_minutes' => 'sometimes|integer|in:15,30,45,60',
         ]);
 
@@ -51,23 +51,34 @@ class SoloSessionController extends Controller
         $soloSession = SoloSession::where('anonymous_token', $session)->firstOrFail();
 
         $request->validate([
-            'answers' => 'required|array|min:1',
-            'answers.*.question_id' => 'required|integer',
-            'answers.*.emotion_tag' => 'required|string',
+            'answers' => 'required|array|min:1|max:12',
+            'answers.*.question_id' => 'required|integer|min:1|max:30|distinct',
+            'answers.*.emotion_tag' => 'required|string|max:80|exists:emotions,name',
+            'answers.*.answer_value' => 'sometimes|string|max:255',
             'answers.*.intensity'   => 'required|integer|between:1,5',
         ]);
 
         $dominantEmotion = $this->emotionResolver->resolve($request->answers);
 
-        $path = Path::where('place_id', $soloSession->place_id)
-            ->where('is_validated', true)
-            ->where('is_active', true)
+        abort_unless($soloSession->status === 'active' && $soloSession->current_step_index === 0, 409);
+
+        $paths = Path::availableAt($soloSession->place_id)
+            ->where('duration_minutes', '<=', $soloSession->duration_minutes)
+            ->where(fn ($query) => $query->whereNull('visit_mode')->orWhere('visit_mode', 'solo'))
             ->where(function ($q) use ($dominantEmotion) {
-                $q->where('start_emotion_id', optional($dominantEmotion)->id)
-                  ->orWhereNull('start_emotion_id');
+                $q->whereNull('start_emotion_id');
+                if ($dominantEmotion) {
+                    $q->orWhere('start_emotion_id', $dominantEmotion->id);
+                }
             })
-            ->orderByDesc('is_template')
-            ->first();
+            ->orderByRaw('CASE WHEN start_emotion_id IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('duration_minutes')
+            ->orderBy('id')
+            ->with('steps')
+            ->get();
+        $path = $paths->first(fn (Path $candidate) => $this->narrations
+            ->forSteps($candidate->steps, $soloSession->language, $candidate->start_emotion_id ? $dominantEmotion?->name : null)
+            ->isNotEmpty());
 
         $soloSession->update([
             'answers'             => $request->answers,
@@ -91,17 +102,19 @@ class SoloSessionController extends Controller
         $soloSession = SoloSession::where('anonymous_token', $session)
             ->with([
                 'path.steps.work.room',
-                'path.steps.detail',
                 'path.steps.sensoryTrigger.sensoryItem',
                 'dominantEmotion',
             ])
             ->firstOrFail();
 
-        if (! $soloSession->path) {
+        if (! $soloSession->path || !Path::availableAt($soloSession->place_id)->whereKey($soloSession->path_id)->exists()) {
             return response()->json(['message' => 'Nessun percorso disponibile.'], 404);
         }
 
         $path = $soloSession->path;
+        $published = $this->narrations->forSteps($path->steps, $soloSession->language,
+            $path->start_emotion_id ? $soloSession->dominantEmotion?->name : null);
+        abort_if($published->isEmpty(), 404, 'Nessuna tappa approvata per questa lingua.');
 
         return response()->json([
             'path' => [
@@ -109,13 +122,14 @@ class SoloSessionController extends Controller
                 'title'            => $path->title,
                 'duration_minutes' => $path->duration_minutes,
                 'target_direction' => $path->target_direction,
-                'steps'            => $path->steps->map(fn ($step) => [
+                'steps'            => $path->steps->filter(fn ($step) => $published->has($step->id))->values()->map(fn ($step) => [
                     'id'          => $step->id,
                     'order_index' => $step->order_index,
                     'emotion_name'=> $step->emotion_name,
                     'instruction' => $step->instruction,
-                    'question'    => $step->question,
-                    'gesture'     => $step->gesture,
+                    'question'    => $published[$step->id]->guide_question,
+                    'gesture'     => $published[$step->id]->gesture,
+                    'narration'   => $published[$step->id]->toNarrationArray(),
                     'work'        => $step->work ? [
                         'id'          => $step->work->id,
                         'title'       => $step->work->title,
@@ -125,19 +139,6 @@ class SoloSessionController extends Controller
                         'room_id'     => $step->work->room_id,
                         'room_name'   => $step->work->room?->name,
                         'room_floor'  => $step->work->room?->floor,
-                    ] : null,
-                    'detail'         => $step->detail ? [
-                        'id'                   => $step->detail->id,
-                        'title'                => $step->detail->title,
-                        'description'          => $step->detail->description,
-                        'observation_prompt'   => $step->detail->observation_prompt,
-                        'audio_path'           => $step->detail->audio_path
-                            ? (str_starts_with($step->detail->audio_path, 'http')
-                                ? $step->detail->audio_path
-                                : url('/storage/' . $step->detail->audio_path))
-                            : null,
-                        'audio_transcription'  => $step->detail->audio_transcription,
-                        'emotion_tags'         => $step->detail->emotion_tags,
                     ] : null,
                     'sensory_trigger' => $step->sensoryTrigger ? [
                         'trigger_mode'        => $step->sensoryTrigger->trigger_mode,
@@ -157,16 +158,19 @@ class SoloSessionController extends Controller
                 'safe_copy' => $soloSession->dominantEmotion->safe_copy,
                 'color'     => $soloSession->dominantEmotion->color,
             ] : null,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function stepDone(Request $request, string $session, int $step)
     {
         $soloSession = SoloSession::where('anonymous_token', $session)->firstOrFail();
 
-        $soloSession->update(['current_step_index' => $step]);
+        abort_unless($soloSession->status === 'active' && $step >= 0
+            && $soloSession->path && $step < $soloSession->path->steps()->count(), 422);
+        SoloSession::whereKey($soloSession->id)->where('status', 'active')->where('current_step_index', '<', $step)
+            ->update(['current_step_index' => $step]);
 
-        return response()->json(['current_step_index' => $step]);
+        return response()->json(['current_step_index' => $soloSession->fresh()->current_step_index]);
     }
 
     public function storeFinal(Request $request, string $session)
@@ -177,7 +181,8 @@ class SoloSessionController extends Controller
             'final_word' => 'required|string|max:100',
         ]);
 
-        $soloSession->update([
+        abort_unless($soloSession->path_id, 422, 'Nessun percorso assegnato.');
+        SoloSession::whereKey($soloSession->id)->where('status', 'active')->update([
             'final_word'   => $request->final_word,
             'status'       => 'completed',
             'completed_at' => now(),
@@ -185,7 +190,7 @@ class SoloSessionController extends Controller
 
         return response()->json([
             'message'    => 'Grazie per aver visitato con SENTIMI.',
-            'final_word' => $soloSession->final_word,
+            'final_word' => $soloSession->fresh()->final_word,
         ]);
     }
 }

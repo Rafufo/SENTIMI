@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useSoloStore } from '@/store/sessionStore'
-import { soloApi, aiApi } from '@/api/endpoints'
+import { soloApi } from '@/api/endpoints'
 import NarrationCard from '@/components/NarrationCard'
 import MapDisplay from '@/components/MapDisplay'
 import TTSPlayer from '@/components/TTSPlayer'
 import LoadingSpinner from '@/components/LoadingSpinner'
-import type { AiNarration } from '@/types'
 import {
   ChevronRight, Flag, Map, Wind, Coffee, Volume2,
   Zap, MapPin, Navigation, CheckCircle2, ArrowRight,
@@ -34,12 +33,13 @@ export default function WorkPage() {
   const { stepIndex: stepIndexParam } = useParams<{ stepIndex: string }>()
   const stepIndex = Number(stepIndexParam ?? 0)
 
-  const { path, token, dominantEmotion, language, advanceStep } = useSoloStore()
+  const { path, token, dominantEmotion, language, advanceStep, setPath } = useSoloStore()
   const t = useT()
   const [phase, setPhase] = useState<Phase>('navigate')
-  const [narration, setNarration] = useState<AiNarration | null>(null)
-  const [isFallback, setIsFallback] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const [verifiedIndex, setVerifiedIndex] = useState<number | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [stepError, setStepError] = useState(false)
+  const [savingStep, setSavingStep] = useState(false)
   const [showMap, setShowMap] = useState(false)
   const [musicDismissed, setMusicDismissed] = useState(false)
 
@@ -61,60 +61,53 @@ export default function WorkPage() {
   }
 
   const step = path?.steps[stepIndex]
+  const narration = step?.narration
   const isLastStep = stepIndex === (path?.steps.length ?? 1) - 1
 
-  // Reset fase e precarica narrazione ad ogni cambio step
   useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    const stepId = useSoloStore.getState().path?.steps[stepIndex]?.id
+    setLoading(true)
+    setStepError(false)
     setPhase('navigate')
-    setNarration(null)
     setShowMap(false)
     setMusicDismissed(false)
-    if (!step?.work) return
-
-    setLoading(true)
-    aiApi
-      .generateNarration(step.work.id, step.emotion_name ?? dominantEmotion?.name, language ?? 'it')
-      .then(({ data }) => {
-        if (data.parsed) {
-          setNarration(data.parsed)
-          setIsFallback(data.is_fallback)
-        } else {
-          setNarration(buildFallbackNarration())
-          setIsFallback(true)
-        }
-      })
-      .catch(() => {
-        setNarration(buildFallbackNarration())
-        setIsFallback(true)
-      })
-      .finally(() => setLoading(false))
-  }, [stepIndex]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const buildFallbackNarration = (): AiNarration => ({
-    title: step?.work?.title ?? 'Opera',
-    intro: step?.detail?.description ?? 'Osserva questa opera con attenzione.',
-    observation_detail: step?.detail?.observation_prompt ?? '',
-    guide_question: step?.question ?? '',
-    gesture: 'Fai un respiro profondo e lascia che lo sguardo si posi sull\'opera.',
-    audio_text: step?.detail?.audio_transcription ?? '',
-  })
+    soloApi.getPath(token).then(({ data }) => {
+      if (cancelled) return
+      setPath(data.path)
+      if (!data.path.steps[stepIndex]?.narration || (stepId && data.path.steps[stepIndex]?.id !== stepId)) {
+        navigate('/solo/path', { replace: true })
+        return
+      }
+      setVerifiedIndex(stepIndex)
+    }).catch(() => {
+      if (!cancelled) navigate('/solo/path', { replace: true })
+    }).finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [token, stepIndex, navigate, setPath])
 
   const handleNext = async () => {
-    if (!token) return
-    await soloApi.stepDone(token, stepIndex).catch(() => {})
-    advanceStep()
-    if (isLastStep) navigate('/solo/feedback')
-    else navigate(`/solo/work/${stepIndex + 1}`)
+    if (!token || savingStep) return
+    setSavingStep(true)
+    setStepError(false)
+    try {
+      await soloApi.stepDone(token, stepIndex)
+      advanceStep()
+      if (isLastStep) navigate('/solo/feedback')
+      else navigate('/solo/work/' + (stepIndex + 1))
+    } catch {
+      setStepError(true)
+    } finally {
+      setSavingStep(false)
+    }
   }
 
-  if (!path || !step) {
-    navigate('/solo/path')
-    return null
-  }
+  if (!token) return <Navigate to="/solo/path" replace />
+  if (loading || verifiedIndex !== stepIndex) return <LoadingSpinner message={t('wp.prepWalk2')} />
+  if (!path || !step || !narration) return <Navigate to="/solo/path" replace />
 
   const ttsText = (() => {
-    if (!narration) return step.detail?.audio_transcription || ''
     const base = narration.audio_text ||
       [narration.intro, narration.observation_detail].filter(Boolean).join('\n\n')
     return [base, narration.guide_question, narration.gesture]
@@ -148,6 +141,7 @@ export default function WorkPage() {
   return (
     <div className="min-h-screen bg-sentimi-gradient-warm flex flex-col pb-28">
       {header}
+      {stepError && <p role="alert" className="px-4 text-sm text-red-600">{t('wp.saveError')}</p>}
 
       {showMap && (
         <div className="mx-4 mb-2 sentimi-card animate-fade-in">
@@ -289,7 +283,7 @@ export default function WorkPage() {
           <LoadingSpinner message={t('wp.prepNarr')} />
         ) : narration ? (
           <>
-            <NarrationCard narration={narration} isFallback={isFallback} />
+            <NarrationCard narration={narration} isFallback={false} />
 
             <div className="sentimi-card">
               <p className="text-sentimi-muted text-xs uppercase tracking-widest mb-3 font-body">
@@ -339,7 +333,7 @@ export default function WorkPage() {
         {/* Navigazione */}
         <div className="mt-auto pb-4">
           <button
-            onClick={handleNext}
+            onClick={handleNext} disabled={savingStep}
             className={clsx(
               'w-full flex items-center justify-center gap-2',
               isLastStep ? 'sentimi-btn-accent' : 'sentimi-btn-primary',

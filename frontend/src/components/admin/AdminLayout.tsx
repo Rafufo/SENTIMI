@@ -18,6 +18,8 @@ const NAV_ITEMS = [
   { to: '/admin/emotions',      label: 'Emozioni',           icon: Heart },
   { to: '/admin/paths',         label: 'Percorsi',           icon: Route },
   { to: '/admin/sensory-items', label: 'Stimoli sensoriali', icon: Wind },
+  { to: '/guide', label: 'Regia guida', icon: Users },
+  { to: '/leader', label: 'Visite di gruppo', icon: Users },
   { to: '/admin/users',         label: 'Utenti',             icon: Users },
   { to: '/admin/ai-sources',    label: 'Fonti AI',           icon: Brain },
   { to: '/admin/ai-logs',       label: 'Log AI',             icon: ScrollText },
@@ -45,7 +47,8 @@ export default function AdminLayout() {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.filter(({ to }) => user?.roles.includes('admin')
+            || !['/admin/users', '/guide', '/leader'].includes(to)).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

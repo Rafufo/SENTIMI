@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Path extends Model
@@ -11,7 +12,7 @@ class Path extends Model
 
     protected $fillable = [
         'place_id', 'title', 'start_emotion_id', 'target_direction',
-        'duration_minutes', 'audience_type', 'is_template', 'is_validated', 'is_active',
+        'duration_minutes', 'audience_type', 'visit_mode', 'is_template', 'is_validated', 'is_active',
     ];
 
     protected $casts = [
@@ -32,6 +33,22 @@ class Path extends Model
 
     public function steps()
     {
-        return $this->hasMany(PathStep::class)->orderBy('order_index');
+        return $this->hasMany(PathStep::class)->orderBy('order_index')->orderBy('id');
+    }
+
+    public function scopeAvailableAt(Builder $query, int $placeId): Builder
+    {
+        $venueWork = fn (Builder $work) => $work->where('place_id', $placeId)
+            ->where('is_active', true)->where('is_validated', true);
+
+        return $query->where('place_id', $placeId)
+            ->where('is_active', true)
+            ->where('is_validated', true)
+            ->whereHas('steps.work', $venueWork)
+            ->whereDoesntHave('steps', fn (Builder $steps) => $steps->whereNotNull('work_id')
+                ->whereDoesntHave('work', $venueWork))
+            ->whereDoesntHave('steps', fn (Builder $steps) => $steps->whereNotNull('detail_id')
+                ->whereDoesntHave('detail', fn (Builder $detail) => $detail->whereColumn('work_details.work_id', 'path_steps.work_id')
+                    ->where('is_validated', true)));
     }
 }

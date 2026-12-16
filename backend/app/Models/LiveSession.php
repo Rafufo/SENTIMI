@@ -13,12 +13,13 @@ class LiveSession extends Model
         'place_id', 'leader_id', 'leader_type', 'title', 'status',
         'access_code', 'duration_minutes', 'dominant_emotion_id',
         'target_direction', 'path_id', 'current_step_index',
-        'started_at', 'ended_at',
+        'started_at', 'ended_at', 'itinerary',
     ];
 
     protected $casts = [
         'started_at'  => 'datetime',
         'ended_at'    => 'datetime',
+        'itinerary'   => 'array',
     ];
 
     public function place()

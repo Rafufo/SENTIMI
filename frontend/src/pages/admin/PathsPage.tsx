@@ -14,6 +14,8 @@ interface Path {
   target_direction?: string
   duration_minutes: number
   audience_type: string
+  visit_mode?: 'solo' | 'group' | 'guide' | null
+  start_emotion_id?: number | null
   is_template: boolean
   is_validated: boolean
   is_active: boolean
@@ -22,84 +24,79 @@ interface Path {
 interface PathStep {
   id?: number
   order_index: number
-  work_id?: number
+  work_id?: number | null
+  detail_id?: number | null
+  emotion_name?: string | null
   instruction?: string
   question?: string
   gesture?: string
 }
 
 interface Place { id: number; name: string }
-interface Work  { id: number; title: string }
+interface Work  { id: number; title: string; place_id: number }
+interface Emotion { id: number; name: string }
 
 const EMPTY_PATH: Omit<Path, 'id'> = {
   place_id: 0, title: '', target_direction: '', duration_minutes: 30,
-  audience_type: 'general', is_template: false, is_validated: false, is_active: true,
+  audience_type: 'general', visit_mode: 'solo', is_template: false, is_validated: false, is_active: true,
 }
 
 export default function PathsPage() {
   const { data, loading, create, update, remove } = useAdminResource<Path>({ url: '/admin/paths' })
   const { data: places } = useAdminResource<Place>({ url: '/admin/places' })
   const { data: works }  = useAdminResource<Work>({ url: '/admin/works' })
+  const { data: emotions } = useAdminResource<Emotion>({ url: '/admin/emotions' })
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Path | null>(null)
   const [form, setForm] = useState<Omit<Path, 'id'>>(EMPTY_PATH)
   const [steps, setSteps] = useState<PathStep[]>([])
-  const [deletedStepIds, setDeletedStepIds] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
   const [stepsExpanded, setStepsExpanded] = useState(true)
+  const [saveError, setSaveError] = useState('')
 
-  const openCreate = () => { setEditing(null); setForm(EMPTY_PATH); setSteps([]); setDeletedStepIds([]); setModalOpen(true) }
+  const openCreate = () => { setEditing(null); setForm(EMPTY_PATH); setSteps([]); setSaveError(''); setModalOpen(true) }
   const openEdit = async (p: Path) => {
     setEditing(p)
-    setDeletedStepIds([])
-    setForm({ place_id: p.place_id, title: p.title, target_direction: p.target_direction ?? '', duration_minutes: p.duration_minutes, audience_type: p.audience_type, is_template: p.is_template, is_validated: p.is_validated, is_active: p.is_active })
+    setSaveError('')
+    setForm({ place_id: p.place_id, title: p.title, target_direction: p.target_direction ?? '', duration_minutes: p.duration_minutes, audience_type: p.audience_type, visit_mode: p.visit_mode ?? null, start_emotion_id: p.start_emotion_id ?? null, is_template: p.is_template, is_validated: p.is_validated, is_active: p.is_active })
     try {
       const res = await api.get(`/admin/paths/${p.id}`)
       setSteps((res.data.steps ?? []).map((s: PathStep) => ({ ...s })))
-    } catch { setSteps([]) }
+    } catch { setSaveError('Impossibile caricare le tappe.'); return }
     setModalOpen(true)
   }
 
   const addStep = () => setSteps([...steps, { order_index: steps.length, instruction: '', question: '', gesture: '' }])
   const removeStep = (i: number) => {
-    const step = steps[i]
-    if (step.id) setDeletedStepIds((ids) => [...ids, step.id!])
     setSteps(steps.filter((_, idx) => idx !== i).map((s, idx) => ({ ...s, order_index: idx })))
   }
   const updateStep = (i: number, patch: Partial<PathStep>) => setSteps(steps.map((s, idx) => idx === i ? { ...s, ...patch } : s))
 
   const handleSave = async () => {
     setSaving(true)
-    let saved: Path | null
-    if (editing) saved = await update(editing.id, form)
-    else saved = await create(form)
-
-    if (saved?.id) {
-      // Elimina steps rimossi
-      for (const sid of deletedStepIds) {
-        await api.delete(`/admin/path-steps/${sid}`).catch(() => {})
-      }
-      // Crea/aggiorna steps rimanenti
-      for (const step of steps) {
-        if (step.id) await api.put(`/admin/path-steps/${step.id}`, step).catch(() => {})
-        else await api.post('/admin/path-steps', { ...step, path_id: saved.id }).catch(() => {})
-      }
+    setSaveError('')
+    try {
+      const payload = { ...form, steps }
+      const saved = editing ? await update(editing.id, payload) : await create(payload)
+      if (saved) setModalOpen(false)
+      else setSaveError('Percorso non salvato. Controlla la sede e le opere di ogni tappa.')
+    } finally {
+      setSaving(false)
     }
-
-    setSaving(false)
-    setModalOpen(false)
   }
 
   return (
     <div className="p-6">
       <PageHeader title="Percorsi" subtitle="Sequenze di tappe con obiettivo emotivo" icon={Route} onAdd={openCreate} addLabel="Nuovo percorso" />
 
+      {saveError && !modalOpen && <p role="alert" className="text-red-400">{saveError}</p>}
       <DataTable
         data={data}
         loading={loading}
         columns={[
           { key: 'title', label: 'Titolo' },
+          { key: 'visit_mode', label: 'Uso', render: (p) => p.visit_mode === 'group' ? 'Gruppo' : p.visit_mode === 'guide' ? 'Guida' : 'Individuale' },
           { key: 'target_direction', label: 'Direzione', className: 'text-sentimi-muted text-xs italic' },
           { key: 'duration_minutes', label: 'Durata', render: (p) => <span className="text-sentimi-muted text-xs">{p.duration_minutes}'</span> },
           { key: 'is_template', label: 'Template', render: (p) => p.is_template ? <span className="text-xs text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full">Template</span> : null },
@@ -113,7 +110,7 @@ export default function PathsPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <FormField label="Luogo" required>
-              <Select value={form.place_id} onChange={(e) => setForm({ ...form, place_id: Number(e.target.value) })}>
+              <Select disabled={!!editing} value={form.place_id} onChange={(e) => { setForm({ ...form, place_id: Number(e.target.value) }); setSteps([]) }}>
                 <option value={0} className="bg-sentimi-dark">-- Seleziona --</option>
                 {places.map((p) => <option key={p.id} value={p.id} className="bg-sentimi-dark">{p.name}</option>)}
               </Select>
@@ -132,6 +129,18 @@ export default function PathsPage() {
             </FormField>
           </div>
 
+          <FormField label="Uso del percorso">
+            <Select value={form.visit_mode ?? ''} onChange={(e) => setForm({ ...form, visit_mode: (e.target.value || null) as Path['visit_mode'] })}>
+              <option value="">Preesistente</option><option value="solo">Individuale</option>
+              <option value="group">Capogruppo</option><option value="guide">Guida interna</option>
+            </Select>
+          </FormField>
+          <FormField label="Emozione iniziale">
+            <Select value={form.start_emotion_id ?? ''} onChange={(e) => setForm({ ...form, start_emotion_id: Number(e.target.value) || null })}>
+              <option value="">Libera</option>
+              {emotions.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            </Select>
+          </FormField>
           <FormField label="Tipo pubblico">
             <Select value={form.audience_type} onChange={(e) => setForm({ ...form, audience_type: e.target.value })}>
               {['general','school','family','corporate'].map((t) => <option key={t} value={t} className="bg-sentimi-dark capitalize">{t}</option>)}
@@ -161,15 +170,19 @@ export default function PathsPage() {
                     <div className="flex items-center gap-2">
                       <GripVertical size={14} className="text-sentimi-muted flex-shrink-0" />
                       <span className="text-sentimi-muted text-xs font-sans w-6">{i + 1}.</span>
-                      <Select value={step.work_id ?? ''} onChange={(e) => updateStep(i, { work_id: Number(e.target.value) || undefined })} className="flex-1 !py-1.5 text-xs">
+                      <Select value={step.work_id ?? ''} onChange={(e) => updateStep(i, { work_id: Number(e.target.value) || null, detail_id: null })} className="flex-1 !py-1.5 text-xs">
                         <option value="" className="bg-sentimi-dark">-- Opera --</option>
-                        {works.map((w) => <option key={w.id} value={w.id} className="bg-sentimi-dark">{w.title}</option>)}
+                        {works.filter((w) => w.place_id === form.place_id).map((w) => <option key={w.id} value={w.id} className="bg-sentimi-dark">{w.title}</option>)}
                       </Select>
                       <button onClick={() => removeStep(i)} className="text-sentimi-muted hover:text-red-400 transition-colors">
                         <Trash2 size={14} />
                       </button>
                     </div>
-                    <Input placeholder="Istruzione per il visitatore" value={step.instruction ?? ''} onChange={(e) => updateStep(i, { instruction: e.target.value })} className="!py-1.5 text-xs" />
+                    <Select aria-label="Variante narrativa" value={step.emotion_name ?? ''} onChange={(e) => updateStep(i, { emotion_name: e.target.value || null })}>
+                      <option value="">Variante di base</option>
+                      {emotions.map((e) => <option key={e.id} value={e.name}>{e.name}</option>)}
+                    </Select>
+                    <Input placeholder="Istruzione per chi conduce" value={step.instruction ?? ''} onChange={(e) => updateStep(i, { instruction: e.target.value })} className="!py-1.5 text-xs" />
                     <Input placeholder="Domanda guida" value={step.question ?? ''} onChange={(e) => updateStep(i, { question: e.target.value })} className="!py-1.5 text-xs" />
                     <Input placeholder="Gesto suggerito" value={step.gesture ?? ''} onChange={(e) => updateStep(i, { gesture: e.target.value })} className="!py-1.5 text-xs" />
                   </div>
@@ -183,6 +196,7 @@ export default function PathsPage() {
             )}
           </div>
 
+          {saveError && <p role="alert" className="text-sm text-red-400">{saveError}</p>}
           <div className="flex gap-3 pt-2">
             <button onClick={() => setModalOpen(false)} className="sentimi-btn-secondary flex-1">Annulla</button>
             <button onClick={handleSave} disabled={saving || !form.title || !form.place_id}

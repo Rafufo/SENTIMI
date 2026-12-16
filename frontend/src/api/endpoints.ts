@@ -1,7 +1,7 @@
 import api from './client'
 import type {
   Place, SoloSessionStart, QuestionnaireAnswer, SoloPathResponse,
-  LiveSession, LiveAggregate, AiResponse, AuthUser
+  LiveSession, LiveAggregate, LiveMode, LivePlaceOption, LiveReport, ParticipantSession, AiResponse, AuthUser
 } from '@/types'
 
 // ---- Auth ----
@@ -46,37 +46,27 @@ export const soloApi = {
 // ---- Live ----
 
 export const liveApi = {
-  createSession: (placeId: number, title: string, durationMinutes: number, pathId?: number) =>
-    api.post<{ session_id: number; access_code: string; title: string; status: string }>
-      ('/live-sessions', { place_id: placeId, title, duration_minutes: durationMinutes, path_id: pathId }),
-
-  getSession: (sessionCode: string) =>
-    api.get<LiveSession>(`/live-sessions/${sessionCode}`),
-
-  join: (_sessionId: number, accessCode: string) =>
-    api.post<{ participant_token: string; session_id: number; session_title: string }>
-      (`/live-sessions/${accessCode}/join`, {}),
-
-  sendAnswers: (sessionCode: string, participantToken: string, answers: QuestionnaireAnswer[]) =>
-    api.post(`/live-sessions/${sessionCode}/answers`, { participant_token: participantToken, answers }),
-
-  getAggregate: (sessionId: number) =>
-    api.get<LiveAggregate>(`/live-sessions/${sessionId}/aggregate`),
-
-  start: (sessionId: number) =>
-    api.post(`/live-sessions/${sessionId}/start`),
-
-  nextStep: (sessionId: number) =>
-    api.post(`/live-sessions/${sessionId}/next-step`),
-
-  activateTrigger: (sessionId: number, triggerId: number) =>
-    api.post(`/live-sessions/${sessionId}/trigger/${triggerId}`),
-
-  close: (sessionId: number) =>
-    api.post(`/live-sessions/${sessionId}/close`),
-
-  getReport: (sessionId: number) =>
-    api.get(`/live-sessions/${sessionId}/report`),
+  options: (mode: LiveMode) =>
+    api.get<{ places: LivePlaceOption[] }>('/live-sessions/options', { params: { mode } }),
+  createSession: (placeId: number, title: string, pathId: number, mode: LiveMode) =>
+    api.post<LiveSession>('/live-sessions', { place_id: placeId, title, path_id: pathId, mode }),
+  getStaffSession: (id: number) => api.get<LiveSession>(`/live-sessions/${id}/staff`),
+  getSession: (code: string, token?: string) =>
+    api.get<ParticipantSession>(`/live-sessions/${encodeURIComponent(code)}`,
+      token ? { headers: { 'X-Participant-Token': token } } : undefined),
+  join: (code: string) => api.post<{ participant_token: string; session_id: number; session_title: string }>
+    (`/live-sessions/${encodeURIComponent(code)}/join`),
+  sendAnswers: (code: string, token: string, answers: QuestionnaireAnswer[]) =>
+    api.post(`/live-sessions/${encodeURIComponent(code)}/answers`, { participant_token: token, answers }),
+  getAggregate: (id: number) => api.get<LiveAggregate>(`/live-sessions/${id}/aggregate`),
+  start: (id: number) => api.post<LiveSession>(`/live-sessions/${id}/start`),
+  nextStep: (id: number, expectedStepIndex: number) =>
+    api.post<LiveSession>(`/live-sessions/${id}/next-step`, { expected_step_index: expectedStepIndex }),
+  activateTrigger: (id: number, triggerId: number) =>
+    api.post<{ instruction_for_guide?: string; item: { name: string; safety_notes?: string } }>
+      (`/live-sessions/${id}/trigger/${triggerId}`),
+  close: (id: number) => api.post<LiveSession>(`/live-sessions/${id}/close`),
+  getReport: (id: number) => api.get<LiveReport>(`/live-sessions/${id}/report`),
 }
 
 // ---- Admin Works ----
@@ -101,14 +91,16 @@ export const worksApi = {
     api.post<{ message: string; work_id: number; count: number }>(`/admin/works/${workId}/generate-tts`),
   narrationStatus: (workId: number) =>
     api.get<{ count: number; approved: number; narrations: NarrationStatus[] }>(`/admin/works/${workId}/narration-status`),
-  approveNarration: (workId: number, narrationId: number) =>
-    api.post(`/admin/works/${workId}/narrations/${narrationId}/approve`),
+  approveNarration: (workId: number, narrationId: number, revision: string) =>
+    api.post(`/admin/works/${workId}/narrations/${narrationId}/approve`, { revision }),
   updateNarration: (workId: number, narrationId: number, data: Partial<NarrationStatus>) =>
     api.put<NarrationStatus>(`/admin/works/${workId}/narrations/${narrationId}`, data),
 }
 
 export interface NarrationStatus {
   id: number
+  language: string
+  revision: string
   emotion_name: string
   title: string | null
   intro: string | null

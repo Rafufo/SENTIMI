@@ -1,286 +1,167 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import axios from 'axios'
 import { liveApi } from '@/api/endpoints'
 import { useLiveParticipantStore } from '@/store/sessionStore'
 import SentimiLogo from '@/components/SentimiLogo'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import EmotionSlider from '@/components/EmotionSlider'
-import type { QuestionnaireAnswer } from '@/types'
-import { Users, ChevronRight, Coffee } from 'lucide-react'
-import clsx from 'clsx'
+import NarrationCard from '@/components/NarrationCard'
+import type { ParticipantSession, QuestionnaireAnswer } from '@/types'
 
 const QUESTIONS = [
   {
-    id: 1,
-    text: 'Come ti senti in questo momento?',
+    text: 'Come vorresti vivere questa visita?',
     options: [
-      { value: 'quiete',     label: 'Quiete',     color: '#6B8FA0' },
-      { value: 'tensione',   label: 'Tensione',   color: '#C0392B' },
-      { value: 'meraviglia', label: 'Meraviglia', color: '#F5A623' },
-      { value: 'apertura',   label: 'Apertura',   color: '#27AE60' },
-      { value: 'curiosità',  label: 'Curiosità',  color: '#2980B9' },
+      { value: 'quiete', label: 'Con calma', color: '#6B8FA0' },
+      { value: 'meraviglia', label: 'Lasciandomi sorprendere', color: '#F5A623' },
+      { value: 'curiosità', label: 'Cercando dettagli', color: '#2980B9' },
     ],
   },
   {
-    id: 2,
-    text: 'Con quale energia partecipi oggi?',
+    text: 'Cosa vorresti portarti via?',
     options: [
-      { value: 'quiete',     label: 'Raccolta',   color: '#6B8FA0' },
-      { value: 'apertura',   label: 'Leggera',    color: '#27AE60' },
-      { value: 'tensione',   label: 'Intensa',    color: '#C0392B' },
-      { value: 'malinconia', label: 'Riflessiva', color: '#8E44AD' },
+      { value: 'apertura', label: 'Un’altra prospettiva', color: '#27AE60' },
+      { value: 'quiete', label: 'Un momento di quiete', color: '#6B8FA0' },
+      { value: 'curiosità', label: 'Una nuova domanda', color: '#2980B9' },
     ],
-  },
-]
-
-type Phase = 'loading' | 'join' | 'sensory' | 'questionnaire' | 'waiting'
-
-const TEAS = [
-  {
-    id: 'camomilla',
-    name: 'Camomilla',
-    description: 'Ricomposizione e quiete',
-    color: '#F5A623',
-    emotion: 'quiete',
-    emoji: '🌼',
-  },
-  {
-    id: 'menta',
-    name: 'Menta',
-    description: 'Energia e apertura',
-    color: '#27AE60',
-    emotion: 'apertura',
-    emoji: '🌿',
-  },
-  {
-    id: 'ibisco',
-    name: 'Ibisco',
-    description: 'Passione e curiosità',
-    color: '#C0392B',
-    emotion: 'curiosità',
-    emoji: '🌺',
   },
 ]
 
 export default function JoinSessionPage() {
-  const navigate = useNavigate()
-  const { code } = useParams<{ code: string }>()
-  const { join, markAnswered, sessionId, participantToken, hasAnswered } = useLiveParticipantStore()
+  const { code = '' } = useParams<{ code: string }>()
+  const accessCode = code.trim().toUpperCase()
+  return <ParticipantVisit key={accessCode} code={accessCode} />
+}
 
-  const [phase, setPhase] = useState<Phase>('loading')
-  const [sessionTitle, setSessionTitle] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  const [selectedTea, setSelectedTea] = useState<string | null>(null)
-  const [qStep, setQStep] = useState(0)
+function ParticipantVisit({ code }: { code: string }) {
+  const { join, markAnswered, sessionCode, participantToken, hasAnswered, resetLive } = useLiveParticipantStore()
+  const token = sessionCode === code ? participantToken ?? undefined : undefined
+  const [session, setSession] = useState<ParticipantSession | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [connection, setConnection] = useState('')
+  const [error, setError] = useState('')
   const [answers, setAnswers] = useState<QuestionnaireAnswer[]>([])
-  const [curValue, setCurValue] = useState<string | undefined>()
-  const [curIntensity, setCurIntensity] = useState(3)
+  const [value, setValue] = useState<string>()
+  const [intensity, setIntensity] = useState(3)
+  const question = QUESTIONS[answers.length]
 
   useEffect(() => {
-    if (!code) { navigate('/'); return }
-
-    // Se già uniti a questa sessione
-    if (sessionId && hasAnswered) {
-      setPhase('waiting')
-      return
+    let cancelled = false
+    let timer: number | undefined
+    const refresh = async () => {
+      try {
+        const { data } = await liveApi.getSession(code, token)
+        if (cancelled) return
+        setSession(data)
+        setConnection('')
+        if (data.status === 'closed') return
+      } catch (failure) {
+        if (cancelled) return
+        if (axios.isAxiosError(failure) && failure.response?.status === 404) {
+          if (token) {
+            resetLive()
+            setAnswers([])
+            return
+          }
+          setSession(null)
+          setConnection('Visita non trovata. Verifica il codice con chi conduce la visita.')
+          return
+        }
+        setConnection('Connessione assente. Sto riprovando…')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+      if (!cancelled) timer = window.setTimeout(refresh, 5000)
     }
+    void refresh()
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [code, token, resetLive])
 
-    liveApi.getSession(code)
-      .then(({ data }) => {
-        setSessionTitle(data.title)
-        setPhase('join')
-      })
-      .catch(() => {
-        setError('Sessione non trovata o non disponibile.')
-        setPhase('join')
-      })
-  }, [code])
-
-  const handleJoin = async () => {
-    if (!code) return
-    setError(null)
+  const enter = async () => {
+    setBusy(true)
+    setError('')
     try {
-      const { data } = await liveApi.join(0, code)
+      const { data } = await liveApi.join(code)
       join(data.session_id, code, data.session_title, data.participant_token)
-      setPhase('sensory')
     } catch {
-      setError('Impossibile accedere alla sessione. Verifica il codice.')
+      setError('Impossibile unirsi alla visita. Verifica il codice e riprova.')
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleAnswer = async () => {
-    if (!curValue || !participantToken || !code) return
-
-    const newAnswer: QuestionnaireAnswer = {
-      question_id: QUESTIONS[qStep].id,
-      emotion_tag: curValue,
-      answer_value: curValue,
-      intensity: curIntensity,
-    }
-
-    const updated = [...answers, newAnswer]
-    setAnswers(updated)
-
-    if (qStep < QUESTIONS.length - 1) {
-      setQStep((s) => s + 1)
-      setCurValue(undefined)
-      setCurIntensity(3)
+  const answer = async () => {
+    if (!value || !token) return
+    const updated = [...answers, { question_id: answers.length + 1, emotion_tag: value, answer_value: value, intensity }]
+    if (updated.length < QUESTIONS.length) {
+      setAnswers(updated)
+      setValue(undefined)
+      setIntensity(3)
       return
     }
-
-    // Invia tutte le risposte
-    await liveApi.sendAnswers(code, participantToken, updated).catch(() => {})
-    markAnswered()
-    setPhase('waiting')
+    setBusy(true)
+    setError('')
+    try {
+      await liveApi.sendAnswers(code, token, updated)
+      markAnswered()
+    } catch {
+      setError('Le risposte non sono state salvate. Riprova oppure prosegui senza rispondere.')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  if (phase === 'loading') return <LoadingSpinner message="Connessione alla sessione..." />
+  if (loading) return <LoadingSpinner message="Connessione alla visita…" />
 
-  // FASE: Scelta sensoriale (tisana)
-  if (phase === 'sensory') {
-    return (
-      <div className="min-h-screen bg-sentimi-gradient flex flex-col items-center justify-center p-6 gap-6 animate-fade-in">
-        <SentimiLogo size="sm" />
-
-        <div className="max-w-sm w-full space-y-5">
-          <div className="text-center">
-            <div className="w-12 h-12 rounded-full bg-sentimi-gold/10 flex items-center justify-center mx-auto mb-3">
-              <Coffee size={22} className="text-sentimi-gold" />
-            </div>
-            <h2 className="font-serif text-2xl text-sentimi-light">Prima di iniziare</h2>
-            <p className="text-sentimi-muted text-sm mt-2 leading-relaxed">
-              Scegli una tisana per accompagnarti. È un piccolo rito d'ingresso — non influenza le risposte.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {TEAS.map((tea) => (
-              <button
-                key={tea.id}
-                onClick={() => setSelectedTea(tea.id)}
-                className={clsx(
-                  'w-full flex items-center gap-4 p-4 rounded-2xl border transition-all text-left',
-                  selectedTea === tea.id
-                    ? 'border-sentimi-gold/60 bg-sentimi-gold/5'
-                    : 'border-white/10 bg-white/3 hover:border-white/20'
-                )}
-              >
-                <span className="text-3xl">{tea.emoji}</span>
-                <div className="flex-1">
-                  <p className={clsx(
-                    'font-medium text-sm',
-                    selectedTea === tea.id ? 'text-sentimi-gold' : 'text-sentimi-light'
-                  )}>
-                    {tea.name}
-                  </p>
-                  <p className="text-sentimi-muted text-xs">{tea.description}</p>
-                </div>
-                {selectedTea === tea.id && (
-                  <div className="w-4 h-4 rounded-full bg-sentimi-gold flex-shrink-0" />
-                )}
-              </button>
-            ))}
-          </div>
-
-          <button
-            onClick={() => setPhase('questionnaire')}
-            disabled={!selectedTea}
-            className="sentimi-btn-primary w-full disabled:opacity-40 flex items-center justify-center gap-2"
-          >
-            Continua
-            <ChevronRight size={18} />
-          </button>
-
-          <button
-            onClick={() => setPhase('questionnaire')}
-            className="w-full text-sentimi-muted text-sm py-2 hover:text-sentimi-light transition-colors"
-          >
-            Salta questo passaggio
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  if (phase === 'waiting') {
-    return (
-      <div className="min-h-screen bg-sentimi-gradient flex flex-col items-center justify-center p-6 gap-6 text-center">
-        <SentimiLogo size="md" />
-        <div className="sentimi-card max-w-sm w-full space-y-3">
-          <Users size={32} className="text-sentimi-accent mx-auto" />
-          <h2 className="font-serif text-xl text-sentimi-light">Aspetta la guida</h2>
-          <p className="text-sentimi-muted text-sm">
-            Le tue risposte sono state registrate. La guida condurrà la sessione sul tuo dispositivo.
-          </p>
-          <div className="flex items-center justify-center gap-2 text-sentimi-muted text-xs">
-            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-            Sessione attiva
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (phase === 'questionnaire') {
-    const q = QUESTIONS[qStep]
-    return (
-      <div className="min-h-screen bg-sentimi-gradient flex flex-col p-6">
-        <div className="flex gap-1 mb-8 mt-2">
-          {QUESTIONS.map((_, i) => (
-            <div key={i} className="h-1 flex-1 rounded-full"
-              style={{ backgroundColor: i <= qStep ? '#e94560' : 'rgba(255,255,255,0.1)' }} />
-          ))}
-        </div>
-
-        <div className="flex-1 flex flex-col justify-center max-w-md mx-auto w-full gap-6">
-          <EmotionSlider
-            question={q.text}
-            options={q.options}
-            value={curValue}
-            intensity={curIntensity}
-            onChange={(v, i) => { setCurValue(v); setCurIntensity(i) }}
-          />
-
-          <button
-            onClick={handleAnswer}
-            disabled={!curValue}
-            className="sentimi-btn-primary w-full disabled:opacity-40 flex items-center justify-center gap-2"
-          >
-            {qStep < QUESTIONS.length - 1 ? 'Avanti' : 'Invia le mie risposte'}
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  // phase === 'join'
   return (
-    <div className="min-h-screen bg-sentimi-gradient flex flex-col items-center justify-center p-6 gap-6">
-      <SentimiLogo size="md" />
+    <main className="min-h-screen bg-sentimi-gradient flex flex-col items-center justify-center p-6 gap-6">
+      <SentimiLogo size="sm" />
+      <section className="sentimi-card max-w-sm w-full space-y-4 text-sentimi-light">
+        <h1 className="font-serif text-xl">{session?.title ?? 'Visita di gruppo'}</h1>
+        {session && <p className="text-sm text-sentimi-muted">{session.place.name} · Codice {code}</p>}
+        {connection && <p role="status" className="text-sm text-sentimi-muted">{connection}</p>}
+        {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
 
-      <div className="sentimi-card max-w-sm w-full space-y-4 animate-slide-up">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-sentimi-accent/10 flex items-center justify-center">
-            <Users size={20} className="text-sentimi-accent" />
+        {session?.status === 'closed' && <p>La visita è conclusa. Grazie per aver partecipato.</p>}
+        {session && session.status !== 'closed' && !token && (
+          <button className="sentimi-btn-primary w-full" disabled={busy} onClick={enter}>
+            {busy ? 'Connessione…' : 'Unisciti alla visita'}
+          </button>
+        )}
+        {session && session.status !== 'closed' && token && !hasAnswered && (
+          <>
+            <p className="text-sm text-sentimi-muted">Le due domande sono facoltative. Le risposte contribuiscono al riepilogo del gruppo.</p>
+            <EmotionSlider question={question.text} options={question.options}
+              value={value} intensity={intensity} onChange={(v, n) => { setValue(v); setIntensity(n) }} />
+            <button className="sentimi-btn-primary w-full disabled:opacity-40" disabled={busy || !value} onClick={answer}>
+              {busy ? 'Salvataggio…' : answers.length ? 'Invia le risposte' : 'Avanti'}
+            </button>
+            <button className="sentimi-btn-secondary w-full" disabled={busy} onClick={() => { setError(''); markAnswered() }}>
+              Prosegui senza rispondere
+            </button>
+          </>
+        )}
+        {session?.status === 'draft' && token && hasAnswered && <p role="status">In attesa che inizi la visita.</p>}
+        {session?.status === 'active' && token && hasAnswered && (
+          <div className="space-y-2" aria-live="polite">
+            {session.current_step ? (
+              <>
+                <p className="text-sm text-sentimi-muted">Tappa {(session.current_step_index ?? 0) + 1} di {session.step_count}</p>
+                <h2 className="font-serif text-lg">{session.current_step.work?.title ?? 'Sosta di osservazione'}</h2>
+                {session.current_step.work?.room_name && <p>{session.current_step.work.room_name}</p>}
+                {session.current_step.question && <p>{session.current_step.question}</p>}
+                {session.current_step.narration && <details>
+                  <summary className="cursor-pointer">Leggi la narrazione</summary>
+                  <NarrationCard narration={session.current_step.narration} />
+                </details>}
+              </>
+            ) : <p>La visita è iniziata. Segui chi conduce il gruppo.</p>}
           </div>
-          <div>
-            <h2 className="font-serif text-xl text-sentimi-light">{sessionTitle || 'Sessione SENTIMI'}</h2>
-            <p className="text-sentimi-muted text-sm">Codice: <span className="font-mono text-sentimi-gold">{code}</span></p>
-          </div>
-        </div>
-
-        <p className="text-sentimi-muted text-sm leading-relaxed">
-          Stai per unirti alla sessione di gruppo. Prima di entrare ti chiediamo 2 brevi domande, in modo completamente anonimo.
-        </p>
-
-        {error && <p className="text-red-400 text-sm">{error}</p>}
-
-        <button onClick={handleJoin} className="sentimi-btn-primary w-full">
-          Unisciti alla sessione
-        </button>
-      </div>
-    </div>
+        )}
+        <Link to="/" className="block text-center text-sm text-sentimi-muted">Torna alla home</Link>
+      </section>
+    </main>
   )
 }

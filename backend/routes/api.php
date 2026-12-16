@@ -31,7 +31,7 @@ use App\Http\Controllers\Api\Ai\NarrationController;
 Route::get('/places/{place}/public', [PublicPlaceController::class, 'show']);
 
 Route::prefix('solo')->group(function () {
-    Route::post('/start',                     [SoloSessionController::class, 'start']);
+    Route::post('/start',                     [SoloSessionController::class, 'start'])->middleware('throttle:60,1');
     Route::post('/{session}/answers',         [SoloSessionController::class, 'storeAnswers']);
     Route::get('/{session}/path',             [SoloSessionController::class, 'getPath']);
     Route::post('/{session}/step/{step}/done',[SoloSessionController::class, 'stepDone']);
@@ -44,11 +44,11 @@ Route::prefix('solo')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('auth')->group(function () {
-    Route::post('/login',   [AuthController::class, 'login']);
+    Route::post('/login',   [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::post('/logout',  [AuthController::class, 'logout'])->middleware('auth:sanctum');
     Route::get('/me',       [AuthController::class, 'me'])->middleware('auth:sanctum');
     // Ponte SSO da BCplatform: e' esso stesso il login, non va dietro auth:sanctum.
-    Route::post('/sso-consume', [SsoController::class, 'consume']);
+    Route::post('/sso-consume', [SsoController::class, 'consume'])->middleware('throttle:60,1');
 });
 
 /*
@@ -57,14 +57,10 @@ Route::prefix('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('live-sessions')->group(function () {
-    // Participant endpoints (anonymous token)
-    Route::post('/{session}/join',      [LiveSessionController::class, 'join']);
-    Route::post('/{session}/answers',   [LiveSessionController::class, 'storeAnswers']);
-    Route::get('/{session}',            [LiveSessionController::class, 'show']);
-
-    // Leader / guide endpoints
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'role:admin|internal_guide|group_leader'])->group(function () {
+        Route::get('/options',                     [LiveSessionController::class, 'options']);
         Route::post('/',                           [LiveSessionController::class, 'store']);
+        Route::get('/{session}/staff',             [LiveSessionController::class, 'staff']);
         Route::get('/{session}/aggregate',         [LiveSessionController::class, 'aggregate']);
         Route::post('/{session}/start',            [LiveSessionController::class, 'start']);
         Route::post('/{session}/next-step',        [LiveSessionController::class, 'nextStep']);
@@ -72,6 +68,9 @@ Route::prefix('live-sessions')->group(function () {
         Route::post('/{session}/close',            [LiveSessionController::class, 'close']);
         Route::get('/{session}/report',            [LiveSessionController::class, 'report']);
     });
+    Route::post('/{code}/join', [LiveSessionController::class, 'join'])->middleware('throttle:90,1,live-join');
+    Route::post('/{code}/answers', [LiveSessionController::class, 'storeAnswers'])->middleware('throttle:120,1,live-answers');
+    Route::get('/{code}', [LiveSessionController::class, 'show'])->middleware('throttle:1200,1,live-show');
 });
 
 /*
@@ -97,7 +96,6 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin|curator'])->grou
     Route::apiResource('sensory-items',SensoryItemController::class);
     Route::apiResource('devices',      DeviceController::class);
     Route::apiResource('ai-sources',   AiSourceController::class);
-    Route::apiResource('users',        UserController::class);
     Route::apiResource('path-steps',   PathStepController::class);
     Route::post('path-steps/reorder',  [PathStepController::class, 'reorder']);
 
@@ -116,6 +114,10 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin|curator'])->grou
     Route::post('/ai-logs/{aiLog}/approve', [AiLogController::class, 'approve']);
     Route::post('/ai-logs/{aiLog}/reject',  [AiLogController::class, 'reject']);
     Route::delete('/ai-logs/{aiLog}',  [AiLogController::class, 'destroy']);
+});
+
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::apiResource('users', UserController::class);
 });
 
 /*
@@ -138,7 +140,7 @@ Route::prefix('curator')
 // Pubblici — chiamati da visitatori anonimi nel flusso solo
 Route::prefix('ai')->group(function () {
     Route::post('/generate-narration',  [NarrationController::class, 'generateNarration']);
-    Route::post('/generate-final-card', [NarrationController::class, 'generateFinalCard']);
+    Route::post('/generate-final-card', [NarrationController::class, 'generateFinalCard'])->middleware('throttle:20,1');
 });
 
 // Protetti — guide live e admin

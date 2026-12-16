@@ -1,5 +1,6 @@
+import { useAuthStore } from '@/store/sessionStore'
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { Image, CheckCircle, QrCode, Upload, X, Sparkles, RefreshCw, Check, ChevronDown, ChevronUp, Pencil, Save, CheckCheck, Volume2 } from 'lucide-react'
+import { Image, CheckCircle, QrCode, Upload, X, Sparkles, RefreshCw, Check, ChevronDown, ChevronUp, Pencil, Save, Volume2 } from 'lucide-react'
 import PageHeader from '@/components/admin/PageHeader'
 import DataTable from '@/components/admin/DataTable'
 import Modal from '@/components/admin/Modal'
@@ -29,6 +30,9 @@ const EMPTY: Omit<Work, 'id'> = {
 }
 
 export default function WorksPage() {
+  const canApprove = useAuthStore((state) => state.user?.roles.includes('admin'))
+  const [approving, setApproving] = useState<number | null>(null)
+  const [narrLanguage, setNarrLanguage] = useState('it')
   const { data, loading, create, update, remove, refetch } = useAdminResource<Work>({ url: '/admin/works' })
   const { data: places } = useAdminResource<Place>({ url: '/admin/places' })
 
@@ -103,16 +107,17 @@ export default function WorksPage() {
   }
 
   const handleApprove = async (narration: NarrationStatus) => {
-    if (!narrWork) return
-    await worksApi.approveNarration(narrWork.id, narration.id)
-    setNarrStatus(prev => prev.map(n => n.id === narration.id ? { ...n, is_approved: true } : n))
-  }
-
-  const handleApproveAll = async () => {
-    if (!narrWork) return
-    const pending = narrStatus.filter(n => !n.is_approved)
-    await Promise.all(pending.map(n => worksApi.approveNarration(narrWork.id, n.id)))
-    setNarrStatus(prev => prev.map(n => ({ ...n, is_approved: true })))
+    if (!narrWork || !canApprove || approving !== null) return
+    setApproving(narration.id)
+    setNarrError('')
+    try {
+      await worksApi.approveNarration(narrWork.id, narration.id, narration.revision)
+      await refreshStatus(narrWork.id)
+    } catch {
+      setNarrError('Approvazione non salvata. Aggiorna e verifica la versione del testo.')
+    } finally {
+      setApproving(null)
+    }
   }
 
   const startEdit = (n: NarrationStatus) => {
@@ -351,20 +356,12 @@ export default function WorksPage() {
               <RefreshCw size={14} />
               Aggiorna
             </button>
-            {narrStatus.some(n => !n.is_approved) && (
-              <button
-                onClick={handleApproveAll}
-                className="flex items-center gap-2 text-sm px-3 py-1.5 rounded-xl bg-green-500/15 border border-green-500/30 text-green-400 hover:bg-green-500/25 transition-colors"
-              >
-                <CheckCheck size={14} />
-                Approva tutte
-              </button>
-            )}
+
           </div>
 
           {narrStatus.length > 0 && narrStatus.every(n => !n.is_approved) && (
             <div className="rounded-xl bg-yellow-500/10 border border-yellow-500/20 px-3 py-2 text-xs text-yellow-300 font-body">
-              Le narrazioni generate non vengono ancora servite ai visitatori — devono essere approvate prima di andare live.
+              L’amministratore approva ogni testo. Le tappe senza una narrazione approvata vengono escluse.
             </div>
           )}
 
@@ -374,13 +371,24 @@ export default function WorksPage() {
             </div>
           )}
 
+          <label className="flex items-center gap-2 text-sm text-sentimi-muted">
+            Lingua
+            <select className="sentimi-input" value={narrLanguage} onChange={(e) => {
+              setNarrLanguage(e.target.value)
+              setExpandedNarr(null)
+              setEditingNarr(null)
+            }}>
+              <option value="it">Italiano</option><option value="en">Inglese</option>
+              <option value="fr">Francese</option><option value="de">Tedesco</option><option value="es">Spagnolo</option>
+            </select>
+          </label>
           {narrLoading ? (
             <p className="text-sentimi-muted text-sm font-body">Caricamento stato…</p>
-          ) : narrStatus.length === 0 ? (
+          ) : !narrStatus.some((n) => n.language === narrLanguage) ? (
             <p className="text-sentimi-muted text-sm font-body italic">Nessuna narrazione generata ancora.</p>
           ) : (
             <div className="space-y-2">
-              {narrStatus.map((n) => {
+              {narrStatus.filter((n) => n.language === narrLanguage).map((n) => {
                 const isOpen    = expandedNarr === n.id
                 const isEditing = editingNarr === n.id
                 return (
@@ -400,14 +408,15 @@ export default function WorksPage() {
                           <span className="text-xs text-green-400 flex items-center gap-1 font-body">
                             <Check size={11} /> Approvata
                           </span>
-                        ) : (
+                        ) : canApprove && isOpen && !isEditing ? (
                           <button
+                            disabled={approving !== null}
                             onClick={() => handleApprove(n)}
                             className="text-xs px-2 py-0.5 rounded-lg border border-sentimi-teal/40 text-sentimi-teal hover:bg-sentimi-teal/10 transition-colors font-body"
                           >
-                            Approva
+                            {approving === n.id ? 'Approvazione…' : 'Approva e pubblica'}
                           </button>
-                        )}
+                        ) : <span className="text-xs text-sentimi-muted">In revisione</span>}
                       </div>
                     </div>
 

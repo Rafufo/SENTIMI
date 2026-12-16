@@ -11,6 +11,8 @@ use Firebase\JWT\Key;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\UniqueConstraintViolationException;
 use UnexpectedValueException;
 
 class SsoController extends Controller
@@ -23,9 +25,10 @@ class SsoController extends Controller
      */
     public function consume(Request $request)
     {
-        $request->validate(['token' => 'required|string']);
+        $request->validate(['token' => 'required|string|max:8192']);
 
         $secret = config('services.sso_bridge.secret');
+        abort_unless(is_string($secret) && $secret !== '', 503, 'Accesso SSO non disponibile.');
 
         try {
             $payload = JWT::decode($request->token, new Key($secret, 'HS256'));
@@ -41,33 +44,29 @@ class SsoController extends Controller
         }
 
         $jti = $payload->jti ?? null;
-        if (! $jti || UsedSsoToken::whereKey($jti)->exists()) {
-            return response()->json(['message' => "Token SSO gia' utilizzato."], 401);
+        $subject = $payload->sub ?? null;
+        abort_unless(is_string($jti) && $jti !== '' && strlen($jti) <= 64
+            && is_numeric($payload->exp ?? null)
+            && is_string($subject) && strlen($subject) <= 255 && filter_var(trim($subject), FILTER_VALIDATE_EMAIL),
+            401, 'Token SSO non valido.');
+        $email = strtolower(trim($subject));
+
+        try {
+            [$user, $token] = DB::transaction(function () use ($jti, $email, $payload) {
+                UsedSsoToken::create(['jti' => $jti]);
+                $name = $payload->name ?? $email;
+                $user = User::firstOrCreate(['email' => $email], [
+                    'name' => is_string($name) ? Str::limit($name, 255, '') : $email,
+                    'password' => Hash::make(Str::random(32)),
+                ]);
+                if ($user->wasRecentlyCreated) {
+                    $user->assignRole('admin');
+                }
+                return [$user, $user->createToken('sentimi-token')->plainTextToken];
+            });
+        } catch (UniqueConstraintViolationException) {
+            return response()->json(['message' => 'Token SSO già utilizzato.'], 401);
         }
-        UsedSsoToken::create(['jti' => $jti]);
-
-        $email = strtolower(trim($payload->sub));
-        $user = User::firstOrCreate(
-            ['email' => $email],
-            [
-                'name'     => $payload->name ?? $email,
-                // Password casuale inutilizzabile: l'account si raggiunge
-                // solo tramite il ponte SSO (o un futuro reset esplicito).
-                'password' => Hash::make(Str::random(32)),
-            ],
-        );
-
-        // Chi arriva dal menu di BCplatform e' amministratore della propria
-        // organizzazione: senza un ruolo il frontend lo instrada sulla home
-        // visitatore, perche' il controllo roles.includes('admin') fallisce.
-        // Assegnato SOLO se l'utente non ha ancora alcun ruolo, cosi' un
-        // eventuale declassamento deciso dentro Sentimi non viene
-        // sovrascritto al prossimo accesso.
-        if ($user->roles()->count() === 0) {
-            $user->syncRoles(['admin']);
-        }
-
-        $token = $user->createToken('sentimi-token')->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -76,6 +75,7 @@ class SsoController extends Controller
                 'name'  => $user->name,
                 'email' => $user->email,
                 'roles' => $user->getRoleNames(),
+                'place_id' => $user->place_id,
             ],
         ]);
     }

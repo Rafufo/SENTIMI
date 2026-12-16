@@ -72,7 +72,7 @@ class GenerateWorkNarrationsJob implements ShouldQueue
                 $result = $ai->generateNarration($context);
                 $parsed = $result['parsed'] ?? null;
 
-                if (! $parsed) {
+                if (! $parsed || ($result['is_fallback'] ?? false)) {
                     Log::warning("GenerateWorkNarrationsJob: nessun JSON valido per {$work->title} / {$emotionName}");
                     continue;
                 }

@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Log;
  * Genera le narrazioni di un luogo in una lingua diversa dall'italiano,
  * rispecchiando l'insieme italiano gia' approvato: per ogni (opera, emozione)
  * con narrazione IT approvata produce la versione nella lingua richiesta
- * (testo dall'IA nella lingua + audio con la voce madrelingua) e la auto-approva.
+ * (testo dall'IA nella lingua + audio con la voce madrelingua) e la salva come bozza.
  *
- * Solo i buchi: se la versione nella lingua esiste gia' approvata, salta.
+ * Solo i buchi: se la versione nella lingua esiste già, salta.
  * In background: e' lento come la generazione italiana, moltiplicato per lingua.
  */
 class GenerateLanguageNarrationsJob implements ShouldQueue
@@ -45,7 +45,7 @@ class GenerateLanguageNarrationsJob implements ShouldQueue
         // Base: le narrazioni italiane approvate (una per opera+emozione).
         $base = WorkNarration::whereIn('work_id', $workIds)
             ->where('language', 'it')
-            ->where('is_approved', true)
+            ->published()
             ->get();
 
         if ($base->isEmpty()) {
@@ -59,7 +59,7 @@ class GenerateLanguageNarrationsJob implements ShouldQueue
             $exists = WorkNarration::where('work_id', $it->work_id)
                 ->where('emotion_name', $it->emotion_name)
                 ->where('language', $lang)->first();
-            if ($exists && $exists->is_approved) {
+            if ($exists) {
                 continue;
             }
 
@@ -75,7 +75,7 @@ class GenerateLanguageNarrationsJob implements ShouldQueue
                 'visual_description' => '',
             ]);
             $parsed = $result['parsed'] ?? null;
-            if (! $parsed) {
+            if (! $parsed || ($result['is_fallback'] ?? false)) {
                 Log::warning("GenerateLanguageNarrationsJob: niente output {$work->title}/{$it->emotion_name}/{$lang}");
                 continue;
             }
@@ -99,7 +99,7 @@ class GenerateLanguageNarrationsJob implements ShouldQueue
                     'audio_text'         => $audioText,
                     'safety_note'        => PiperTTSService::flat($parsed['safety_note'] ?? null),
                     'audio_path'         => $audioPath,
-                    'is_approved'        => true,
+                    'is_approved'        => false,
                     'model_used'         => $result['model'] ?? config('services.ollama.model'),
                     'generated_at'       => now(),
                 ]

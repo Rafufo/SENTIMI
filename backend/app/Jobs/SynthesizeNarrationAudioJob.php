@@ -35,30 +35,29 @@ class SynthesizeNarrationAudioJob implements ShouldQueue
             return;
         }
 
-        // Cancella l'audio precedente: senza, i vecchi file si accumulano e la
-        // scheda continuerebbe a servire l'audio del testo vecchio.
-        if ($narration->audio_path) {
-            Storage::disk('public')->delete($narration->audio_path);
-            $narration->audio_path = null;
-        }
-
+        $oldPath = $narration->audio_path;
         $text = trim((string) $narration->audio_text);
         if ($text === '') {
-            // Niente testo: resta senza audio (coerente col contenuto).
-            $narration->save();
-
             return;
         }
 
         try {
             $path = $tts->synthesize($text, $narration->emotion_name, $narration->language ?: 'it');
-            if ($path) {
-                $narration->audio_path = $path;
+            if (!$path) {
+                return;
+            }
+            $updated = WorkNarration::whereKey($narration->id)
+                ->where('audio_text', $narration->audio_text)
+                ->where('audio_path', $oldPath)
+                ->update(['audio_path' => $path]);
+            if (!$updated) {
+                Storage::disk('public')->delete($path);
+            } elseif ($oldPath && $oldPath !== $path) {
+                Storage::disk('public')->delete($oldPath);
             }
         } catch (\Throwable $e) {
             Log::error("SynthesizeNarrationAudioJob error (narration {$this->narrationId}): " . $e->getMessage());
         }
 
-        $narration->save();
     }
 }

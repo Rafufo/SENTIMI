@@ -7,8 +7,8 @@ use App\Jobs\GenerateWorkNarrationsJob;
 use App\Jobs\SynthesizeNarrationAudioJob;
 use App\Models\Work;
 use App\Models\WorkNarration;
-use App\Services\PiperTTSService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class WorkController extends Controller
@@ -102,22 +102,21 @@ class WorkController extends Controller
     public function narrationStatus(Work $work)
     {
         $narrations = WorkNarration::where('work_id', $work->id)
-            ->orderBy('emotion_name')
-            ->get(['id', 'emotion_name', 'is_approved', 'generated_at', 'title',
-                   'intro', 'observation_detail', 'guide_question', 'gesture',
-                   'audio_text', 'safety_note', 'model_used', 'audio_path']);
+            ->orderBy('language')->orderBy('emotion_name')->get();
 
         return response()->json([
             'work_id'    => $work->id,
             'narrations' => $narrations->map(function (WorkNarration $n) {
                 $arr = $n->toArray();
+                $arr['is_approved'] = $n->isPublished();
+                $arr['revision'] = $n->revision();
                 // URL pubblico dell'audio, cosi' l'admin lo puo' ascoltare/verificare.
                 $arr['audio_url'] = $n->audio_path ? url('storage/' . $n->audio_path) : null;
 
                 return $arr;
             }),
             'count'      => $narrations->count(),
-            'approved'   => $narrations->where('is_approved', true)->count(),
+            'approved'   => $narrations->filter(fn (WorkNarration $n) => $n->isPublished())->count(),
         ]);
     }
 
@@ -142,7 +141,10 @@ class WorkController extends Controller
         // CPU e' lenta e bloccherebbe la risposta).
         SynthesizeNarrationAudioJob::dispatch($narration->id);
 
-        return response()->json($narration->fresh());
+        $narration->refresh();
+        return response()->json(array_merge($narration->toArray(), [
+            'revision' => $narration->revision(), 'is_approved' => $narration->isPublished(),
+        ]));
     }
 
     /**
@@ -167,20 +169,24 @@ class WorkController extends Controller
         ]);
     }
 
-    public function approveNarration(Work $work, WorkNarration $narration, PiperTTSService $tts)
+    public function approveNarration(Request $request, Work $work, WorkNarration $narration)
     {
         abort_if($narration->work_id !== $work->id, 404);
-
-        $updates = ['is_approved' => true];
-
-        if (! $narration->audio_path && $narration->audio_text) {
-            $audioPath = $tts->synthesize($narration->audio_text);
-            if ($audioPath) {
-                $updates['audio_path'] = $audioPath;
+        abort_unless($request->user()->hasRole('admin'), 403);
+        $data = $request->validate(['revision' => 'required|string|size:64']);
+        DB::transaction(function () use ($request, $narration, $data) {
+            $narration = WorkNarration::lockForUpdate()->findOrFail($narration->id);
+            abort_unless(hash_equals($narration->revision(), $data['revision']), 409,
+                'Il testo è cambiato. Apri la versione aggiornata prima di approvarla.');
+            abort_unless($narration->generated_at && (filled($narration->intro) || filled($narration->observation_detail)),
+                422, 'Serve una narrazione generata con un testo da approvare.');
+            if (!$narration->isPublished()) {
+                $narration->update(['is_approved' => true, 'approved_by' => $request->user()->id, 'approved_at' => now()]);
             }
-        }
-
-        $narration->update($updates);
+            if (!$narration->audio_path && filled($narration->audio_text)) {
+                SynthesizeNarrationAudioJob::dispatch($narration->id)->afterCommit();
+            }
+        });
         return response()->json(['approved' => true]);
     }
 

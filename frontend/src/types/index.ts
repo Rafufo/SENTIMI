@@ -84,6 +84,8 @@ export interface PathStep {
   work?: Work
   detail?: WorkDetail
   sensory_trigger?: SensoryTrigger
+  sensory_trigger_id?: number
+  narration?: AiNarration
 }
 
 export interface Path {
@@ -117,6 +119,7 @@ export interface SoloPathResponse {
 // --- Live session ---
 
 export type LeaderType = 'group_leader' | 'internal_guide'
+export type LiveMode = 'group' | 'guide'
 export type SessionStatus = 'draft' | 'active' | 'closed'
 
 export interface LiveSession {
@@ -129,12 +132,35 @@ export interface LiveSession {
   started_at?: string
   participant_count: number
   path?: Path
+  current_step_index: number
+  current_step_cursor: number
+}
+
+export interface LivePlaceOption {
+  id: number
+  name: string
+  paths: (Pick<Path, 'id' | 'title' | 'duration_minutes' | 'target_direction'> & { steps_count: number; approved_steps: number })[]
+}
+
+export interface ParticipantSession {
+  title: string
+  status: SessionStatus
+  place: { id: number; name: string }
+  current_step_index?: number
+  step_count?: number
+  current_step?: Pick<PathStep, 'work' | 'question' | 'narration'> | null
+}
+
+export interface LiveReport {
+  participant_count: number
+  emotion_distribution: Record<string, { count: number; avg_intensity: number }>
+  dominant_emotion?: Pick<Emotion, 'name' | 'safe_copy'> | null
 }
 
 export interface LiveAggregate {
   participant_count: number
   aggregate: Record<string, number> | null
-  dominant_emotion?: Emotion & { name: string }
+  dominant_emotion?: Emotion | null
 }
 
 // --- AI ---
@@ -166,5 +192,5 @@ export interface AuthUser {
   name: string
   email: string
   roles: UserRole[]
-  place_id?: number
+  place_id?: number | null
 }
